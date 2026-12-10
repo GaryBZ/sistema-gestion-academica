@@ -1,0 +1,60 @@
+<div class="flex flex-wrap items-end justify-between gap-3">
+  <div>
+    <p class="eyebrow">{{ esAdmin ? 'Administración' : 'Docente' }}</p>
+    <h1 class="mt-1 text-2xl">Estudiantes</h1>
+    <p class="muted text-sm">
+      @if (cursoElegido(); as c) { Tutor: {{ c.tutor || 'sin asignar' }} } @else { {{ esAdmin ? 'Matriculados en el periodo ' + (periodo()?.nombre ?? '') : 'Estudiantes de tus cursos' }} }
+    </p>
+  </div>
+  @if (periodo() && esAdmin) {
+    <div class="flex flex-wrap gap-2">
+      <button class="btn btn-secondary" type="button" (click)="importando.set(true)">
+        <app-icono nombre="subir" /> Subir Excel
+      </button>
+      <button class="btn btn-primary" type="button" (click)="editando.set(null)"><app-icono nombre="mas" /> Nuevo</button>
+    </div>
+  }
+</div>
+
+@if (error()) {
+  <p class="aviso-error mt-5" role="alert">{{ error() }}</p>
+} @else if (periodo() === null) {
+  <p class="card mt-5 p-6 text-center">Primero activa un periodo lectivo.</p>
+} @else if (estudiantes()) {
+  <div class="mt-5 flex flex-wrap gap-2">
+    <input #q class="input min-w-48 flex-1" type="search" placeholder="Buscar por nombre o cédula" aria-label="Buscar"
+      (input)="busqueda.set(q.value)" />
+    <select #c class="input w-auto!" aria-label="Filtrar por curso" (change)="cursoId.set(+c.value)">
+      <option value="0">Todos los cursos</option>
+      @for (x of cursos(); track x.id) { <option [value]="x.id">{{ x.grado }} {{ x.paralelo }}</option> }
+    </select>
+  </div>
+  <p class="muted mt-3 text-sm">{{ visibles().length }} estudiantes</p>
+  <ul class="card mt-2 divide-y divide-line">
+    @for (e of visibles(); track e.matricula_id) {
+      <li class="flex items-center gap-3 px-4 py-2.5">
+        <div class="min-w-0 flex-1" [class.opacity-50]="e.estado === 'RETIRADO'">
+          <a class="text-sm font-semibold hover:underline" [routerLink]="['/estudiantes', e.matricula_id]">{{ e.apellidos }} {{ e.nombres }}</a>
+          @if (esAdmin) { <div class="muted mono text-xs">{{ e.cedula || 'Sin cédula' }}</div> }
+        </div>
+        @if (e.estado === 'RETIRADO') { <span class="chip chip-falta">Retirado</span> }
+        <span class="chip chip-primary">{{ nombreCurso().get(e.curso_id) }}</span>
+        @if (esAdmin) { <button class="btn btn-secondary btn-sm" type="button" (click)="editando.set(e)">Editar</button> }
+      </li>
+    } @empty {
+      <li class="muted p-6 text-center">
+        {{ estudiantes()!.length ? 'No se encontraron estudiantes.' : esAdmin ? 'Aún no hay estudiantes. Usa Subir Excel para cargarlos.' : 'Aún no tienes cursos asignados.' }}
+      </li>
+    }
+  </ul>
+} @else {
+  <p class="muted mt-5">Cargando…</p>
+}
+
+@if (editando() !== undefined) {
+  <app-estudiante-form [estudiante]="editando() ?? null" [cursos]="cursos()" [cursoId]="cursoId()"
+    (guardado)="guardado()" (cerrar)="editando.set(undefined)" />
+}
+@if (importando()) {
+  <app-importar-excel [periodo]="periodo()!" (importado)="cargar()" (cerrar)="importando.set(false)" />
+}

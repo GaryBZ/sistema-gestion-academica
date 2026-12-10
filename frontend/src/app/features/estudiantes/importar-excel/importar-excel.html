@@ -1,0 +1,75 @@
+<app-modal titulo="Subir Excel" [subtitulo]="'Periodo ' + periodo().nombre" (cerrar)="cerrar.emit()">
+  <div class="grid gap-4">
+    @if (resultado(); as r) {
+      <p class="rounded-md bg-st-presente-soft px-4 py-3 text-sm font-semibold text-st-presente" role="status">
+        Listo: {{ r.estudiantes }} estudiantes nuevos, {{ r.cursos }} cursos nuevos y {{ r.novedades }} registros de asistencia.
+      </p>
+      @if (r.avisos.length) {
+        <div>
+          <p class="mb-1 text-sm font-semibold">Para revisar</p>
+          <ul class="muted grid max-h-60 list-disc gap-1 overflow-y-auto pl-5 text-sm">
+            @for (a of r.avisos; track $index) { <li>{{ a }}</li> }
+          </ul>
+        </div>
+      }
+      <button class="btn btn-primary justify-self-end" type="button" (click)="cerrar.emit()">Entendido</button>
+    } @else {
+      <label class="grid cursor-pointer gap-1 rounded-md border-2 border-dashed border-line-strong p-5 text-center hover:border-primary-400 hover:bg-primary-50 has-focus-visible:border-primary-600">
+        <input #archivo class="sr-only" type="file" accept=".xlsx,.xls" (change)="elegir(archivo)" />
+        <strong class="text-primary-700">{{ ocupado() && !hojas() ? 'Leyendo…' : hojas() ? 'Elegir otro archivo' : 'Elegir archivo' }}</strong>
+        <span class="muted text-sm">Control de inasistencias, con una hoja por curso</span>
+      </label>
+
+      @if (hojas()) {
+        <div class="overflow-x-auto rounded-md border border-line">
+          <table class="w-full text-sm">
+            <thead class="bg-surface-2 text-xs text-ink-500">
+              <tr>
+                <th class="p-2.5 text-left" scope="col">Curso</th>
+                <th class="p-2.5 text-right" scope="col">Estudiantes</th>
+                <th class="p-2.5 text-right" scope="col">Faltas</th>
+                <th class="p-2.5 text-right" scope="col">Justif.</th>
+                <th class="p-2.5 text-right" scope="col">Fugas</th>
+                <th class="p-2.5 text-right" scope="col">Comport.</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-line">
+              @for (f of filas(); track f.hoja) {
+                <tr [class.opacity-50]="!f.incluida">
+                  <td class="p-2.5">
+                    <label class="flex items-center gap-2 font-semibold">
+                      <input type="checkbox" [checked]="f.incluida" [disabled]="!f.curso" (change)="alternar(f.hoja)" />
+                      {{ f.curso ? f.curso.grado + ' ' + f.curso.paralelo : f.hoja }}
+                    </label>
+                    @if (f.curso?.tutor) { <span class="muted block pl-5 text-xs">{{ f.curso!.tutor }}</span> }
+                  </td>
+                  <td class="mono p-2.5 text-right">{{ f.curso?.estudiantes?.length ?? 0 }}</td>
+                  <td class="mono p-2.5 text-right">{{ f.faltas }}</td>
+                  <td class="mono p-2.5 text-right">{{ f.justificadas }}</td>
+                  <td class="mono p-2.5 text-right">{{ f.fugas }}</td>
+                  <td class="mono p-2.5 text-right">{{ f.comportamientos }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        @if (problemas().length) {
+          <details class="rounded-md bg-st-atraso-soft px-4 py-3 text-sm text-st-atraso">
+            <summary class="cursor-pointer font-semibold">Detalles para revisar ({{ problemas().length }})</summary>
+            <ul class="mt-2 grid max-h-40 list-disc gap-1 overflow-y-auto pl-5">
+              @for (p of problemas(); track $index) { <li>{{ p }}</li> }
+            </ul>
+          </details>
+        }
+      }
+
+      @if (error()) { <p class="aviso-error" role="alert">{{ error() }}</p> }
+      <div class="flex justify-end gap-2">
+        <button class="btn btn-ghost" type="button" (click)="cerrar.emit()">Cancelar</button>
+        <button class="btn btn-primary" type="button" [disabled]="ocupado() || !elegidas().length" (click)="importar()">
+          {{ ocupado() && hojas() ? 'Guardando…' : 'Importar ' + (totalEstudiantes() || '') + ' estudiantes' }}
+        </button>
+      </div>
+    }
+  </div>
+</app-modal>

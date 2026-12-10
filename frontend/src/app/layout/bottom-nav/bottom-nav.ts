@@ -9,11 +9,11 @@ import { OpcionMenu } from '../menu';
   template: `
     @if (opciones().length > 1) {
       <nav aria-label="Principal"
-        class="fixed inset-x-0 bottom-0 z-20 flex border-t border-line bg-surface pb-[env(safe-area-inset-bottom)]">
+        class="fixed inset-x-0 bottom-0 z-20 flex overflow-x-auto border-t border-line bg-surface pb-[env(safe-area-inset-bottom)]">
         @for (o of opciones(); track o.ruta) {
           <a [routerLink]="o.ruta" routerLinkActive="text-primary-600! font-semibold" ariaCurrentWhenActive="page"
             [routerLinkActiveOptions]="{ exact: true }"
-            class="flex flex-1 flex-col items-center gap-1 py-2.5 text-xs text-ink-500">
+            class="flex min-w-18 flex-1 flex-col items-center gap-1 py-2.5 text-xs text-ink-500">
             <app-icono [nombre]="o.icono" [tamano]="20" /> {{ o.texto }}
           </a>
         }

@@ -6,19 +6,19 @@ async function listarDias(periodoId) {
   return rows;
 }
 
-/** Cuántas listas de asistencia hay tomadas por día. */
-async function contarListas(periodoId) {
+/** Cuántas faltas, fugas y comportamientos hay registrados por día. */
+async function contarRegistros(periodoId) {
   const { rows } = await db.query(
-    `SELECT c.fecha, count(*) AS total
-     FROM clases c JOIN cursos cu ON cu.id = c.curso_id
-     WHERE cu.periodo_id = $1 AND c.activo GROUP BY c.fecha`,
+    `SELECT n.fecha, count(*) AS total
+     FROM novedades n JOIN matriculas m ON m.id = n.matricula_id
+     WHERE m.periodo_id = $1 GROUP BY n.fecha`,
     [periodoId]);
   return rows;
 }
 
 /**
  * Marca un día o un rango. En los rangos se omiten los fines de semana.
- * La base anula o restaura sola las listas afectadas (trg_calendario_anula_clases).
+ * Lo registrado en un feriado o suspensión no se borra: solo deja de contar.
  */
 async function marcar({ periodo_id, desde, hasta, estado, descripcion }, usuarioId) {
   await db.query(
@@ -40,4 +40,4 @@ async function limpiar({ periodo_id, desde, hasta }) {
     [periodo_id, desde, hasta]);
 }
 
-module.exports = { listarDias, contarListas, marcar, limpiar };
+module.exports = { listarDias, contarRegistros, marcar, limpiar };

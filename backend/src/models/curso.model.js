@@ -24,6 +24,14 @@ async function buscar(id) {
   return rows[0];
 }
 
+/** Cursos que un docente tutora o en los que dicta alguna materia. */
+async function idsDeDocente(docenteId) {
+  const { rows } = await db.query(
+    `SELECT id FROM cursos WHERE tutor_id = $1
+     UNION SELECT curso_id FROM asignaciones WHERE docente_id = $1`, [docenteId]);
+  return rows.map((r) => r.id);
+}
+
 async function crear(c) {
   const { rows } = await db.query(
     `INSERT INTO cursos (periodo_id, nivel, grado, especialidad, figura_profesional, paralelo, tutor_id)
@@ -48,4 +56,4 @@ async function cambiarEstado(id, activo) {
   return buscar(id);
 }
 
-module.exports = { listar, buscar, crear, actualizar, cambiarEstado };
+module.exports = { listar, buscar, idsDeDocente, crear, actualizar, cambiarEstado };

@@ -1,0 +1,118 @@
+<div class="flex flex-wrap items-end justify-between gap-3">
+  <div>
+    <p class="eyebrow">{{ esAdmin ? 'Inspección' : 'Docente tutor' }}</p>
+    <h1 class="mt-1 text-2xl">
+      {{ esAdmin ? 'Seguimiento' : 'Mi tutoría' }}@if (curso(); as c) {: {{ c.grado }} {{ c.paralelo }} }
+    </h1>
+    <p class="muted text-sm">Estudiantes en riesgo, conducta e incidentes.</p>
+  </div>
+  @if (curso(); as c) {
+    <div class="flex flex-wrap gap-2">
+      @if (cursos()!.length > 1) {
+        <select #s class="input w-auto!" aria-label="Curso" (change)="elegir(+s.value)">
+          @for (x of cursos(); track x.id) {
+            <option [value]="x.id" [selected]="x.id === c.id">{{ x.grado }} {{ x.paralelo }} {{ x.figura_profesional }}</option>
+          }
+        </select>
+      }
+      @if (vista(); as v) {
+        <select #t class="input w-auto!" aria-label="Trimestre" (change)="trimestre.set(+t.value)">
+          @for (x of v.periodo.trimestres; track x.numero) {
+            <option [value]="x.numero" [selected]="x.numero === trimestre()">{{ nombreTrimestre(x.numero) }}</option>
+          }
+        </select>
+      }
+      <a class="btn btn-primary" routerLink="/asistencia" [queryParams]="{ curso: c.id }">Ver asistencia</a>
+    </div>
+  }
+</div>
+
+@if (error()) {
+  <p class="aviso-error mt-5" role="alert">{{ error() }}</p>
+} @else if (cursos()?.length === 0) {
+  <p class="card mt-5 p-6 text-center">{{ esAdmin ? 'Aún no hay cursos.' : 'Aún no tienes un curso asignado como tutor.' }}</p>
+} @else if (estudiantes(); as lista) {
+  <dl class="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+    @for (r of resumen(); track r.texto) {
+      <div class="card flex flex-col-reverse justify-end p-4">
+        <dt class="muted text-sm">{{ r.texto }}</dt>
+        <dd class="display mono text-2xl" [class]="r.valor ? r.color : ''">{{ r.valor }}</dd>
+      </div>
+    }
+  </dl>
+
+  <div class="mt-4 grid items-start gap-4 lg:grid-cols-2">
+    <section class="card p-5">
+      <h2 class="text-base">En riesgo por faltas</h2>
+      <p class="muted text-xs">Clases del trimestre perdidas sin justificar. El límite es 10 %.</p>
+      <ul class="mt-2 max-h-96 divide-y divide-line overflow-y-auto pr-1">
+        @for (e of porFaltas(); track e.matricula_id) {
+          <li class="py-2.5">
+            <div class="flex items-center justify-between gap-3">
+              <a class="min-w-0 text-sm font-semibold hover:underline" [routerLink]="['/estudiantes', e.matricula_id]">{{ e.apellidos }} {{ e.nombres }}</a>
+              <span class="chip mono shrink-0" [class]="e.alerta === 'RIESGO' ? 'chip-falta' : 'chip-atraso'">{{ e.porcentaje.toFixed(1) }} %</span>
+            </div>
+            <p class="muted mono text-xs">{{ e.faltas }} faltas · {{ e.fugas }} fugas · {{ e.justificadas }} justificadas</p>
+          </li>
+        } @empty {
+          <li class="muted py-4 text-sm">Nadie está cerca del límite.</li>
+        }
+      </ul>
+    </section>
+
+    <section class="card p-5">
+      <h2 class="text-base">Conducta</h2>
+      <p class="muted text-xs">Estudiantes con fugas, mal comportamiento u observaciones.</p>
+      <ul class="mt-2 max-h-96 divide-y divide-line overflow-y-auto pr-1">
+        @for (e of porConducta(); track e.matricula_id) {
+          <li class="flex items-center justify-between gap-3 py-2.5">
+            <div class="min-w-0">
+              <a class="text-sm font-semibold hover:underline" [routerLink]="['/estudiantes', e.matricula_id]">{{ e.apellidos }} {{ e.nombres }}</a>
+              <p class="muted mono text-xs">{{ e.comportamiento }} comport. · {{ e.fugas }} fugas · {{ e.observaciones }} observaciones</p>
+            </div>
+            <span class="chip mono">{{ e.conducta }}</span>
+          </li>
+        } @empty {
+          <li class="muted py-4 text-sm">Sin problemas de conducta registrados.</li>
+        }
+      </ul>
+    </section>
+
+    <section class="card p-5">
+      <h2 class="text-base">Últimos incidentes</h2>
+      <ul class="mt-2 divide-y divide-line">
+        @for (s of ultimos(); track $index) {
+          <li class="flex items-start gap-3 py-2.5">
+            <span class="w-11 shrink-0 text-center"><span class="codigo" [attr.data-c]="s.codigo[0]">{{ s.codigo }}</span></span>
+            <div class="min-w-0">
+              <a class="text-sm font-semibold hover:underline" [routerLink]="['/estudiantes', s.matricula_id]">{{ s.nombre }}</a>
+              <p class="muted line-clamp-2 text-xs">{{ s.fecha | date: 'd MMM' }} · {{ s.texto }}@if (s.detalle) {: {{ s.detalle }} }</p>
+            </div>
+          </li>
+        } @empty {
+          <li class="muted py-4 text-sm">Sin incidentes registrados.</li>
+        }
+      </ul>
+    </section>
+
+    <section class="card p-5">
+      <h2 class="text-base">Estudiantes del curso</h2>
+      <p class="muted text-xs">Toca un nombre para ver su historial o agregar una observación.</p>
+      <ul class="mt-2 max-h-96 divide-y divide-line overflow-y-auto pr-1">
+        @for (e of lista; track e.matricula_id) {
+          <li>
+            <a class="flex items-center gap-2 py-2 text-sm hover:text-primary-700" [routerLink]="['/estudiantes', e.matricula_id]">
+              <span class="mono w-6 text-right text-xs text-ink-400">{{ $index + 1 }}</span>
+              <span class="min-w-0 flex-1">{{ e.apellidos }} {{ e.nombres }}</span>
+              @if (e.alerta) { <i class="size-2.5 rounded-full" [class]="e.alerta === 'RIESGO' ? 'bg-st-falta' : 'bg-st-atraso'" [title]="e.alerta === 'RIESGO' ? 'En riesgo' : 'Cerca del límite'"></i> }
+            </a>
+          </li>
+        }
+      </ul>
+    </section>
+  </div>
+} @else if (cursos() && !vista()) {
+  <p class="card mt-5 p-6 text-center">No hay un periodo lectivo activo.</p>
+} @else {
+  <p class="muted mt-5">Cargando…</p>
+}

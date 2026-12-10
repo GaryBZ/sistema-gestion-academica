@@ -81,8 +81,8 @@ export interface DiaMarcado {
 
 export interface Calendario {
   dias: DiaMarcado[];
-  /** Listas de asistencia tomadas por día. */
-  listas: { fecha: string; total: number }[];
+  /** Faltas, fugas y comportamientos registrados por día. */
+  registros: { fecha: string; total: number }[];
 }
 
 export interface MarcaCalendario {
@@ -92,4 +92,122 @@ export interface MarcaCalendario {
   /** NORMAL quita la marca. */
   estado: EstadoMarcado | 'NORMAL';
   descripcion: string | null;
+}
+
+export type TipoNovedad = 'FALTA' | 'FUGA' | 'COMPORTAMIENTO';
+
+/** Falta (todo el día, sin hora), o fuga / comportamiento con su hora de clase. */
+export interface Marca {
+  tipo: TipoNovedad;
+  hora: number | null;
+  justificada: boolean;
+}
+
+export interface Novedad extends Marca {
+  matricula_id: number;
+  fecha: string;
+}
+
+export interface EstudianteLista {
+  matricula_id: number;
+  apellidos: string;
+  nombres: string;
+}
+
+export interface AsistenciaCurso {
+  estudiantes: EstudianteLista[];
+  novedades: Novedad[];
+}
+
+export interface EstudianteDatos {
+  curso_id: number;
+  apellidos: string;
+  nombres: string;
+  cedula: string | null;
+  representante_nombre: string | null;
+  representante_telefono: string | null;
+  estado: 'MATRICULADO' | 'RETIRADO';
+}
+
+export interface Estudiante extends EstudianteDatos {
+  matricula_id: number;
+}
+
+/** Un curso leído del Excel. */
+export interface CursoImportado {
+  grado: string;
+  paralelo: string;
+  tutor: string | null;
+  estudiantes: { nombre: string; marcas: (Marca & { fecha: string })[] }[];
+}
+
+export interface ResultadoImportacion {
+  cursos: number;
+  estudiantes: number;
+  novedades: number;
+  avisos: string[];
+}
+
+/** Lo ocurrido en todos los cursos visibles en una fecha. */
+export interface ControlDia {
+  listas: { curso_id: number; usuario_id: number; usuario: string; creado_en: string }[];
+  registros: (Marca &
+    EstudianteLista & { curso_id: number; representante_telefono: string | null; registrado_por: string | null })[];
+}
+
+export type TipoIncidencia = 'ACADEMICA' | 'DISCIPLINARIA' | 'FUGA';
+
+export interface Incidencia {
+  id: number;
+  matricula_id: number;
+  tipo: TipoIncidencia;
+  descripcion: string;
+  fecha: string;
+  reportado_por: number;
+  autor: string;
+}
+
+export interface FichaEstudiante {
+  estudiante: Estudiante;
+  curso: Curso;
+  novedades: (Novedad & { autor: string | null })[];
+  incidencias: Incidencia[];
+}
+
+export interface Asignatura {
+  id: number;
+  nombre: string;
+}
+
+/** Materia que un docente dicta en un curso. */
+export interface Asignacion {
+  id: number;
+  curso_id: number;
+  asignatura_id: number;
+  asignatura: string;
+}
+
+/** Hora de clase (1.ª, 2.ª…) y su hora del reloj, que depende del nivel. */
+export interface HoraClase {
+  nivel: Nivel;
+  numero: number;
+  hora_inicio: string;
+  hora_fin: string;
+}
+
+/** Una hora del horario semanal. */
+export interface Clase {
+  id: number;
+  curso_id: number;
+  curso: string;
+  nivel: Nivel;
+  /** 1 = lunes … 5 = viernes. */
+  dia_semana: number;
+  hora: number;
+  hora_inicio: string;
+  hora_fin: string;
+  asignatura_id: number;
+  asignatura: string;
+  docente_id: number;
+  docente: string;
 }

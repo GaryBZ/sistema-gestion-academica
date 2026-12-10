@@ -1,0 +1,62 @@
+<div class="flex flex-wrap items-end justify-between gap-3">
+  <div>
+    <p class="eyebrow">Administración</p>
+    <h1 class="mt-1 text-2xl">Horarios</h1>
+    <p class="muted text-sm">El horario vale para todo el año lectivo.</p>
+  </div>
+  @if (cursos()) {
+    <button class="btn btn-secondary" type="button" (click)="editandoHoras.set(true)">
+      <app-icono nombre="periodo" /> Horas de clase
+    </button>
+  }
+</div>
+
+@if (error()) {
+  <p class="aviso-error mt-5" role="alert">{{ error() }}</p>
+} @else if (cursos(); as lista) {
+  <div class="my-4 flex flex-wrap items-center gap-3">
+    <div class="flex gap-1" role="group" aria-label="Ver horario">
+      <button class="btn btn-sm" type="button" [class]="porCurso() ? 'btn-primary' : 'btn-secondary'"
+        [attr.aria-pressed]="porCurso()" (click)="porCurso.set(true)">Por curso</button>
+      <button class="btn btn-sm" type="button" [class]="porCurso() ? 'btn-secondary' : 'btn-primary'"
+        [attr.aria-pressed]="!porCurso()" (click)="porCurso.set(false)">Por docente</button>
+    </div>
+    @if (porCurso()) {
+      <select #c class="input w-auto!" aria-label="Curso" (change)="cursoId.set(+c.value)">
+        @for (x of lista; track x.id) {
+          <option [value]="x.id" [selected]="x.id === cursoId()">{{ nombre(x) }}</option>
+        }
+      </select>
+      <span class="muted text-sm">{{ clasesCurso().length }} de {{ horasCurso().length * 5 }} horas asignadas</span>
+    } @else {
+      <select #d class="input w-auto! max-w-full" aria-label="Docente" (change)="docenteId.set(+d.value)">
+        @for (x of docentes(); track x.id) {
+          <option [value]="x.id" [selected]="x.id === docenteId()">{{ x.apellidos }} {{ x.nombres }}</option>
+        }
+      </select>
+      <span class="muted text-sm">{{ clasesDocente().length }} horas a la semana</span>
+    }
+  </div>
+
+  @if (porCurso()) {
+    @if (curso()) {
+      <app-semana [horas]="horasCurso()" [clases]="clasesCurso()" [editable]="true" (elegir)="casilla.set($event)" />
+    } @else {
+      <p class="card p-6 text-center">Primero crea los cursos del periodo activo.</p>
+    }
+  } @else if (docenteId()) {
+    <app-semana [horas]="horasDocente()" [clases]="clasesDocente()" />
+  } @else {
+    <p class="card p-6 text-center">Primero registra docentes en Personal.</p>
+  }
+} @else {
+  <p class="muted mt-5">Cargando…</p>
+}
+
+@if (casilla(); as x) {
+  <app-clase-modal [curso]="curso()!" [casilla]="x" [horas]="horasCurso()" [clases]="clases()" [docentes]="docentes()"
+    [asignaturas]="asignaturas()" (nuevaMateria)="asignaturas.set($event)" (guardado)="recargar($event)" (cerrar)="casilla.set(null)" />
+}
+@if (editandoHoras()) {
+  <app-horas-modal [horas]="horas()" (guardado)="recargar('Horas de clase guardadas')" (cerrar)="editandoHoras.set(false)" />
+}

@@ -17,11 +17,11 @@ const marcaSchema = z.object({
 });
 
 async function calendario(periodoId) {
-  const [dias, listas] = await Promise.all([
+  const [dias, registros] = await Promise.all([
     calendarioModel.listarDias(periodoId),
-    calendarioModel.contarListas(periodoId),
+    calendarioModel.contarRegistros(periodoId),
   ]);
-  return { dias, listas };
+  return { dias, registros };
 }
 
 async function obtener(req, res) {

@@ -43,7 +43,7 @@ export class Dashboard {
     const tarjeta = (texto: string, valor: number, ruta: string, icono: NombreIcono) => ({ texto, valor, ruta, icono });
     return [
       tarjeta('Cursos', cursos.length, '/admin/cursos', 'cursos'),
-      tarjeta('Estudiantes', cursos.reduce((n, c) => n + c.total_estudiantes, 0), '/admin/cursos', 'tutor'),
+      tarjeta('Estudiantes', cursos.reduce((n, c) => n + c.total_estudiantes, 0), '/estudiantes', 'tutor'),
       tarjeta('Docentes', d.docentes.filter((u) => u.activo).length, '/admin/personal', 'personal'),
       tarjeta('Cursos sin tutor', cursos.filter((c) => !c.tutor_id).length, '/admin/cursos', 'cuenta'),
     ];
@@ -55,7 +55,7 @@ export class Dashboard {
         forkJoin({
           periodo: of(periodo),
           cursos: periodo ? this.cursosApi.listar(periodo.id) : of<Curso[]>([]),
-          calendario: periodo ? this.calendarioApi.obtener(periodo.id) : of<Calendario>({ dias: [], listas: [] }),
+          calendario: periodo ? this.calendarioApi.obtener(periodo.id) : of<Calendario>({ dias: [], registros: [] }),
         }),
       ),
     );

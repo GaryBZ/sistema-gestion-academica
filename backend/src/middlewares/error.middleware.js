@@ -5,6 +5,8 @@ const HttpError = require('../utils/http-error');
 const MENSAJES = {
   usuarios_cedula_key: 'Ya existe un usuario con esa cédula',
   usuarios_correo_uk: 'Ya existe un usuario con ese correo',
+  asignaturas_nombre_key: 'Ya existe una materia con ese nombre',
+  estudiantes_cedula_key: 'Ya existe un estudiante con esa cédula',
   periodos_lectivos_nombre_key: 'Ya existe un periodo con ese nombre',
   periodos_un_solo_activo: 'Ya hay otro periodo activo',
   trimestres_sin_solape: 'Las fechas de los trimestres se cruzan entre sí',

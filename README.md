@@ -5,7 +5,7 @@ Sistema de Gestión Académica y Control de Asistencia del Colegio de Bachillera
 ## Levantar en local
 
 **1. Base de datos** (PostgreSQL 15 o superior): crear una base vacía y ejecutar en orden los
-scripts de `database/`: `01_schema.sql`, `02_seed.sql` y `03_regimen_costa.sql`.
+scripts de `database/`: `01_schema.sql`, `02_seed.sql`, `03_regimen_costa.sql`, `04_novedades.sql`, `05_listas_tomadas.sql` y `06_horarios.sql`.
 
 **2. Backend** (`http://localhost:3000`)
 

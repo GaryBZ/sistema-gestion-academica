@@ -72,7 +72,7 @@ export class CalendarioView {
       { texto: 'Días lectivos', valor: contar((d) => v.esLectivo(d)), color: 'var(--primary-700)' },
       { texto: 'Feriados', valor: contar((d) => v.estado(d) === 'FERIADO'), color: 'var(--cal-feriado)' },
       { texto: 'Suspensiones', valor: contar((d) => v.estado(d) === 'SUSPENSION'), color: 'var(--cal-suspension)' },
-      { texto: 'Listas anuladas', valor: dias.reduce((n, d) => n + v.anuladas(d), 0), color: 'var(--ink-500)' },
+      { texto: 'Registros anulados', valor: dias.reduce((n, d) => n + v.anuladas(d), 0), color: 'var(--ink-500)' },
     ];
   });
 

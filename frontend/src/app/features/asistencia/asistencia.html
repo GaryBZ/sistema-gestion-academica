@@ -1,0 +1,185 @@
+<div class="flex flex-wrap items-end justify-between gap-3">
+  <div>
+    <p class="eyebrow">{{ esAdmin ? 'Inspección' : 'Docente' }}</p>
+    <h1 class="mt-1 text-2xl">Asistencia</h1>
+    <p class="muted text-sm">
+      @if (modo() === 'control') { Listas y justificaciones del día }
+      @else if (curso(); as c) { Tutor de {{ c.grado }} {{ c.paralelo }}: {{ c.tutor || 'sin asignar' }} }
+    </p>
+  </div>
+  @if (cursos()?.length) {
+    <div class="flex flex-wrap gap-2">
+      @if (modo() !== 'control') {
+      <select #c class="input w-auto!" aria-label="Curso" (change)="elegirCurso(+c.value)">
+        @for (x of cursos(); track x.id) {
+          <option [value]="x.id" [selected]="x.id === curso()?.id">{{ x.grado }} {{ x.paralelo }} {{ x.figura_profesional }}</option>
+        }
+      </select>
+      }
+        <div class="flex gap-1 rounded-md bg-surface-3 p-1" role="group" aria-label="Vista">
+          <button class="vista" type="button" [attr.aria-pressed]="modo() === 'dia'" (click)="ver('dia')">Registrar</button>
+          <button class="vista" type="button" [attr.aria-pressed]="modo() === 'cuadro'" (click)="ver('cuadro')">Cuadro</button>
+          @if (esAdmin) {
+            <button class="vista" type="button" [attr.aria-pressed]="modo() === 'control'" (click)="ver('control')">Control</button>
+          }
+        </div>
+    </div>
+  }
+</div>
+
+@if (error()) {
+  <p class="aviso-error mt-5" role="alert">{{ error() }}</p>
+} @else if (cursos()?.length === 0) {
+  <p class="card mt-5 p-6 text-center">
+    {{ esAdmin ? 'Aún no hay cursos. Cárgalos en Estudiantes → Subir Excel.' : 'Aún no tienes cursos. Pide a administración que te los asigne.' }}
+  </p>
+} @else if (estudiantes(); as lista) {
+  @if (modo() !== 'control') {
+  <ul class="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-xs font-semibold text-ink-700" aria-label="Leyenda">
+    @for (l of leyenda; track l.codigo) {
+      <li class="flex items-center gap-1.5"><span class="codigo" [attr.data-c]="l.tipo">{{ l.codigo }}</span>{{ l.texto }}</li>
+    }
+  </ul>
+  }
+
+  @if (modo() !== 'cuadro') {
+    <section class="card mt-4">
+      <div class="flex flex-wrap items-center gap-2 border-b border-line p-3 sm:p-4">
+        <button class="btn btn-secondary px-2.5!" type="button" aria-label="Día anterior" (click)="moverDia(-1)"><app-icono nombre="anterior" /></button>
+        <input #f class="input w-40!" type="date" aria-label="Fecha" [value]="fecha()" [max]="hoy" (change)="elegirFecha(f.value); f.value = fecha()" />
+        <button class="btn btn-secondary px-2.5!" type="button" aria-label="Día siguiente" [disabled]="fecha() >= hoy" (click)="moverDia(1)"><app-icono nombre="siguiente" /></button>
+        <strong class="display text-sm first-letter:uppercase">{{ fecha() | date: 'EEEE d \'de\' MMMM' }}</strong>
+        @if (modo() === 'dia') {
+        <input #q class="input min-w-48 flex-1 lg:ml-auto lg:max-w-xs" type="search" placeholder="Buscar estudiante" aria-label="Buscar estudiante"
+          [value]="busqueda()" (input)="busqueda.set(q.value)" />
+        }
+      </div>
+
+      @if (!hayClases()) {
+        <p class="p-8 text-center">
+          <strong>No hay clases este día</strong>
+          <span class="muted block text-sm">{{ vista() ? nombreEstado[vista()!.estado(fecha())] : '' }}</span>
+        </p>
+      } @else if (modo() === 'dia') {
+        @if (!editable()) {
+          <p class="border-b border-line bg-st-atraso-soft px-4 py-2.5 text-sm text-st-atraso">Los días anteriores solo los corrige Inspección.</p>
+        }
+        @let r = resumenDia();
+        <p class="muted mono border-b border-line px-4 py-2 text-sm">
+          {{ r.asisten }} asisten · {{ r.faltan }} faltan · {{ r.fugas }} con fuga · {{ r.comportamiento }} con mal comportamiento
+        </p>
+        <ul class="divide-y divide-line">
+          @for (e of filas(); track e.matricula_id) {
+            <li class="px-3 py-2.5 sm:px-4">
+              <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+                <span class="mono w-6 text-right text-xs text-ink-400">{{ e.numero }}</span>
+                <a class="min-w-0 flex-1 basis-52 text-sm font-semibold hover:underline" [routerLink]="['/estudiantes', e.matricula_id]">{{ e.apellidos }} {{ e.nombres }}</a>
+                <div class="botones" [class.con-j]="esAdmin" role="group" [attr.aria-label]="e.apellidos + ' ' + e.nombres">
+                  <button class="marca" [attr.data-c]="!esAdmin && e.justificada ? 'J' : 'f'" type="button" title="Falta" [attr.aria-label]="!esAdmin && e.justificada ? 'Falta justificada' : 'Falta'"
+                    [attr.aria-pressed]="e.falta || (!esAdmin && e.justificada)" [disabled]="!editable() || (!esAdmin && e.justificada) || e.fuga.length > 0 || e.comportamiento.length > 0"
+                    (click)="marcarFalta(e.matricula_id, false)">{{ !esAdmin && e.justificada ? 'J' : 'f' }}</button>
+                  @if (esAdmin) {
+                  <button class="marca" data-c="J" type="button" title="Falta justificada" aria-label="Falta justificada"
+                    [attr.aria-pressed]="e.justificada" [disabled]="e.fuga.length > 0 || e.comportamiento.length > 0" (click)="marcarFalta(e.matricula_id, true)">J</button>
+                  }
+                  <button class="marca" data-c="F" type="button" title="Fuga" [attr.aria-label]="'Fuga ' + e.fuga"
+                    [attr.aria-pressed]="e.fuga.length > 0" [disabled]="!editable() || e.falta || e.justificada"
+                    (click)="abrirHoras(e.matricula_id, 'FUGA')">F-{{ e.fuga.join(',') || 'h' }}</button>
+                  <button class="marca" data-c="C" type="button" title="Mal comportamiento" [attr.aria-label]="'Mal comportamiento ' + e.comportamiento"
+                    [attr.aria-pressed]="e.comportamiento.length > 0" [disabled]="!editable() || e.falta || e.justificada"
+                    (click)="abrirHoras(e.matricula_id, 'COMPORTAMIENTO')">C-{{ e.comportamiento.join(',') || 'h' }}</button>
+                </div>
+              </div>
+              @if (eligiendo(); as h) {
+                @if (h.matricula === e.matricula_id) {
+                  <div class="mt-2.5 flex flex-wrap items-center justify-end gap-2 rounded-md bg-surface-2 p-2.5">
+                    <span class="mr-1 text-sm font-semibold">{{ h.tipo === 'FUGA' ? 'Fuga' : 'Mal comportamiento' }}: ¿en qué hora?</span>
+                    @for (n of horas(); track n) {
+                      <button class="marca hora" type="button" [attr.data-c]="h.tipo === 'FUGA' ? 'F' : 'C'" [attr.aria-label]="'Hora ' + n"
+                        [attr.aria-pressed]="(h.tipo === 'FUGA' ? e.fuga : e.comportamiento).includes(n)"
+                        (click)="alternarHora(e.matricula_id, h.tipo, n)">{{ n }}</button>
+                    }
+                    <button class="btn btn-ghost btn-sm" type="button" (click)="eligiendo.set(null)">Listo</button>
+                  </div>
+                }
+              }
+            </li>
+          } @empty {
+            <li class="muted p-6 text-center">{{ lista.length ? 'No se encontraron estudiantes.' : 'Este curso aún no tiene estudiantes.' }}</li>
+          }
+        </ul>
+        @if (lista.length) {
+          <footer class="flex flex-wrap items-center justify-between gap-3 border-t border-line p-4">
+            <p class="muted text-xs">
+              @for (l of listasCurso(); track l.usuario_id) {
+                <span class="block font-semibold text-st-presente">Lista tomada por {{ l.usuario }} · {{ l.creado_en | date: 'HH:mm' }}</span>
+              }
+              Cada cambio se guarda solo. Sin marca = asistió.
+            </p>
+            @if (editable() && !confirmada()) {
+              <button class="btn btn-primary w-full sm:w-auto" type="button" (click)="confirmarLista()">Confirmar lista</button>
+            }
+          </footer>
+        }
+      }
+    </section>
+    @if (modo() === 'control' && hayClases()) {
+      <app-control-listas class="mt-4 block" [cursos]="cursos()!" [fecha]="fecha()" (abrir)="abrirCurso($event)" />
+    }
+  } @else if (cuadro(); as k) {
+    <div class="mt-4 flex items-center gap-2">
+      <select #t class="input w-auto!" aria-label="Trimestre" (change)="trimestre.set(+t.value)">
+        @for (x of vista()!.periodo.trimestres; track x.numero) {
+          <option [value]="x.numero" [selected]="x.numero === trimestre()">{{ nombreTrimestre(x.numero) }}</option>
+        }
+      </select>
+      <span class="muted text-sm">{{ esAdmin ? 'Toca una celda para editarla.' : '' }}</span>
+    </div>
+    <div class="card cuadro mt-3" tabindex="0" role="region" aria-label="Cuadro de asistencia">
+      <table>
+        <thead>
+          <tr>
+            <th class="fija" rowspan="2" scope="col">Apellidos y nombres</th>
+            @for (m of k.meses; track m.fecha) { <th class="mes" [attr.colspan]="m.dias">{{ m.fecha | date: 'MMMM' }}</th> }
+            <th class="total" rowspan="2" scope="col">Faltas</th>
+            <th class="total" rowspan="2" scope="col">Fugas</th>
+            <th class="total" rowspan="2" scope="col">Comport.</th>
+            <th class="total" rowspan="2" scope="col">Justif.</th>
+          </tr>
+          <tr>
+            @for (d of k.dias; track d.fecha) {
+              <th class="fecha" [class.es-hoy]="d.fecha === hoy" scope="col">{{ d.fecha | date: 'EEEEE' }}<br />{{ d.fecha | date: 'd' }}</th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (e of k.filas; track e.matricula_id) {
+            <tr>
+              <th class="fija" scope="row"><span class="mono text-ink-400">{{ $index + 1 }}</span> {{ e.apellidos }} {{ e.nombres }}</th>
+              @for (c of e.celdas; track c.fecha) {
+                <td [class.feriado]="!c.lectivo" [class.tocable]="c.editable"
+                  (click)="c.editable && abrirDia(c.fecha, e)">
+                  @if (!c.lectivo) { FR }
+                  @for (x of c.codigos; track x) { <span class="codigo" [attr.data-c]="x[0]">{{ x }}</span> }
+                </td>
+              }
+              <td class="suma">{{ e.faltas }}</td>
+              <td class="suma">{{ e.fugas }}</td>
+              <td class="suma">{{ e.comportamiento }}</td>
+              <td class="suma">{{ e.justificadas }}</td>
+            </tr>
+          }
+        </tbody>
+        <tfoot>
+          <tr>
+            <th class="fija" scope="row">Total</th>
+            <td [attr.colspan]="k.dias.length"></td>
+            @for (n of k.totales; track $index) { <td class="suma">{{ n }}</td> }
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  }
+} @else {
+  <p class="muted mt-5">Cargando…</p>
+}

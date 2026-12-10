@@ -1,0 +1,87 @@
+<button class="btn btn-ghost btn-sm -ml-3" type="button" (click)="ubicacion.back()"><app-icono nombre="anterior" /> Volver</button>
+
+@if (error()) {
+  <p class="aviso-error mt-3" role="alert">{{ error() }}</p>
+} @else if (ficha(); as f) {
+  <section class="card mt-2 flex flex-wrap items-center gap-4 p-5">
+    <span class="avatar size-14! text-lg!" aria-hidden="true">{{ f.estudiante.apellidos[0] }}{{ f.estudiante.nombres[0] }}</span>
+    <div class="min-w-0 flex-1 basis-60">
+      <h1 class="text-xl">{{ f.estudiante.apellidos }} {{ f.estudiante.nombres }}</h1>
+      <p class="muted text-sm">{{ f.curso.grado }} {{ f.curso.paralelo }} · Tutor: {{ f.curso.tutor || 'sin asignar' }}</p>
+      @if (f.estudiante.representante_nombre || f.estudiante.representante_telefono) {
+        <p class="mt-1 text-sm">
+          Representante: {{ f.estudiante.representante_nombre }}
+          @if (f.estudiante.representante_telefono; as t) { <a class="font-semibold text-primary-600" [href]="'tel:' + t">{{ t }}</a> }
+        </p>
+      }
+    </div>
+    @if (f.estudiante.estado === 'RETIRADO') { <span class="chip">Retirado</span> }
+    @else if (resumen()?.alerta === 'RIESGO') { <span class="chip chip-falta">En riesgo por faltas</span> }
+    @else if (resumen()?.alerta === 'ATENCION') { <span class="chip chip-atraso">Cerca del límite de faltas</span> }
+  </section>
+
+  @if (datosResumen(); as datos) {
+    <div class="mt-5 mb-2 flex items-center justify-between gap-3">
+      <h2 class="text-base">Resumen</h2>
+      <select #t class="input w-auto!" aria-label="Trimestre" (change)="trimestre.set(+t.value)">
+        @for (x of vista()!.periodo.trimestres; track x.numero) {
+          <option [value]="x.numero" [selected]="x.numero === trimestre()">{{ nombreTrimestre(x.numero) }}</option>
+        }
+      </select>
+    </div>
+    <dl class="grid grid-cols-2 gap-3 sm:grid-cols-5">
+      @for (k of datos; track k.texto) {
+        <div class="card flex flex-col-reverse justify-end p-4">
+          <dt class="muted text-xs">{{ k.texto }}</dt>
+          <dd class="display mono text-xl">{{ k.valor }}</dd>
+        </div>
+      }
+    </dl>
+  }
+
+  <div class="mt-4 grid items-start gap-4 lg:grid-cols-[3fr_2fr]">
+    <section class="card p-5 lg:order-2">
+      <h2 class="text-base">Agregar observación</h2>
+      <form class="mt-3 grid gap-3" [formGroup]="form" (ngSubmit)="agregar()">
+        <label class="field">
+          <span>Tipo</span>
+          <select class="input" formControlName="tipo">
+            <option value="DISCIPLINARIA">Conducta</option>
+            <option value="ACADEMICA">Académica</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Qué ocurrió</span>
+          <textarea class="input" rows="3" maxlength="1000" formControlName="descripcion"
+            placeholder="Ej. Interrumpió la clase y no atendió al llamado de atención"></textarea>
+        </label>
+        <button class="btn btn-primary" type="submit" [disabled]="enviando()">Guardar observación</button>
+      </form>
+    </section>
+
+    <section class="card p-5">
+      <h2 class="text-base">Historial</h2>
+      <ol class="mt-2 divide-y divide-line">
+        @for (s of sucesos(); track $index) {
+          <li class="flex items-start gap-3 py-3">
+            <span class="w-11 shrink-0 text-center"><span class="codigo" [attr.data-c]="s.codigo[0]">{{ s.codigo }}</span></span>
+            <div class="min-w-0 flex-1">
+              <p class="text-sm font-semibold">{{ s.texto }}</p>
+              @if (s.detalle) { <p class="text-sm break-words whitespace-pre-line">{{ s.detalle }}</p> }
+              <p class="muted text-xs">{{ s.fecha | date: 'EEE d MMM y' }}@if (s.autor) { · {{ s.autor }} }</p>
+            </div>
+            @if (s.incidencia; as i) {
+              @if (puedeQuitar(i.reportado_por)) {
+                <button class="btn btn-ghost btn-sm" type="button" (click)="quitar(i.id)">Quitar</button>
+              }
+            }
+          </li>
+        } @empty {
+          <li class="muted py-4 text-sm">Sin novedades registradas.</li>
+        }
+      </ol>
+    </section>
+  </div>
+} @else {
+  <p class="muted mt-4">Cargando…</p>
+}

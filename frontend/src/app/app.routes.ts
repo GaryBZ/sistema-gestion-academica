@@ -41,6 +41,11 @@ export const routes: Routes = [
               import('./features/admin/docentes/docente-list/docente-list').then((m) => m.DocenteList),
           },
           {
+            path: 'horarios',
+            title: 'Horarios · SGA 6 de Agosto',
+            loadComponent: () => import('./features/admin/horarios/horarios').then((m) => m.Horarios),
+          },
+          {
             path: 'calendario',
             title: 'Calendario · SGA 6 de Agosto',
             loadComponent: () =>
@@ -59,6 +64,33 @@ export const routes: Routes = [
         title: 'Inicio · SGA 6 de Agosto',
         canActivate: [rolGuard('DOCENTE')],
         loadComponent: () => import('./features/docente/inicio/inicio').then((m) => m.Inicio),
+      },
+      {
+        path: 'mi-horario',
+        title: 'Mi horario · SGA 6 de Agosto',
+        canActivate: [rolGuard('DOCENTE')],
+        loadComponent: () => import('./features/horario/mi-horario').then((m) => m.MiHorario),
+      },
+      {
+        path: 'estudiantes',
+        title: 'Estudiantes · SGA 6 de Agosto',
+        loadComponent: () =>
+          import('./features/estudiantes/estudiante-list/estudiante-list').then((m) => m.EstudianteList),
+      },
+      {
+        path: 'estudiantes/:id',
+        title: 'Ficha del estudiante · SGA 6 de Agosto',
+        loadComponent: () => import('./features/ficha/ficha').then((m) => m.Ficha),
+      },
+      {
+        path: 'tutoria',
+        title: 'Tutoría · SGA 6 de Agosto',
+        loadComponent: () => import('./features/tutoria/tutoria').then((m) => m.Tutoria),
+      },
+      {
+        path: 'asistencia',
+        title: 'Asistencia · SGA 6 de Agosto',
+        loadComponent: () => import('./features/asistencia/asistencia').then((m) => m.Asistencia),
       },
       {
         path: 'mi-cuenta',

@@ -44,16 +44,16 @@ export class EventoDiaModal implements OnInit {
       {
         valor: 'NORMAL' as Opcion,
         texto: NOMBRE_ESTADO[normal],
-        detalle: lectivo ? 'Se puede tomar lista' : 'Sin clases',
+        detalle: lectivo ? 'Hay clases' : 'Sin clases',
         color: lectivo ? 'var(--cal-laborable)' : 'var(--ink-400)',
       },
       // Un sábado o un día de vacaciones se puede habilitar para recuperar clases
       ...(lectivo
         ? []
-        : [{ valor: 'LABORABLE' as Opcion, texto: 'Recuperación', detalle: 'Se puede tomar lista', color: 'var(--cal-laborable)' }]),
+        : [{ valor: 'LABORABLE' as Opcion, texto: 'Recuperación', detalle: 'Hay clases', color: 'var(--cal-laborable)' }]),
       { valor: 'FERIADO' as Opcion, texto: 'Feriado', detalle: 'Nacional o local', color: 'var(--cal-feriado)' },
       { valor: 'SUSPENSION' as Opcion, texto: 'Suspensión', detalle: 'Imprevisto o fuerza mayor', color: 'var(--cal-suspension)' },
-      { valor: 'EXAMENES' as Opcion, texto: 'Exámenes', detalle: 'Se puede tomar lista', color: 'var(--cal-examenes)' },
+      { valor: 'EXAMENES' as Opcion, texto: 'Exámenes', detalle: 'Hay clases', color: 'var(--cal-examenes)' },
     ];
   });
 
@@ -70,13 +70,13 @@ export class EventoDiaModal implements OnInit {
     const sumar = (f: (d: string) => number) => dias.reduce((n, d) => n + f(d), 0);
     const anuladas = sumar((d) => v.anuladas(d));
     if (this.estado() === 'FERIADO' || this.estado() === 'SUSPENSION') {
-      const nuevas = sumar((d) => v.listas(d)) - anuladas;
+      const nuevas = sumar((d) => v.registros(d)) - anuladas;
       if (nuevas > 0) {
-        return `Listas ya tomadas: ${nuevas}. No se borran, pero dejarán de contar en las faltas y reportes.`;
+        return `Registros que ya hay ese día: ${nuevas}. No se borran, pero dejarán de contar en las faltas y reportes.`;
       }
-      return dias.length > 1 ? `No se podrá tomar lista en estos ${dias.length} días.` : 'No se podrá tomar lista este día.';
+      return dias.length > 1 ? `No se podrá registrar asistencia en estos ${dias.length} días.` : 'No se podrá registrar asistencia este día.';
     }
-    return anuladas > 0 ? `Listas que volverán a contar: ${anuladas}.` : '';
+    return anuladas > 0 ? `Registros que volverán a contar: ${anuladas}.` : '';
   });
 
   ngOnInit() {

@@ -5,11 +5,12 @@ import { ToastService } from '../../../../core/services/toast.service';
 import { UsuariosService } from '../../../../core/services/usuarios.service';
 import { Icono } from '../../../../shared/components/icono/icono';
 import { mensajeError } from '../../../../shared/utils/mensaje-error.util';
+import { AsignacionesModal } from '../asignaciones-modal/asignaciones-modal';
 import { DocenteForm } from '../docente-form/docente-form';
 
 @Component({
   selector: 'app-docente-list',
-  imports: [Icono, DocenteForm],
+  imports: [Icono, DocenteForm, AsignacionesModal],
   templateUrl: './docente-list.html',
 })
 export class DocenteList {
@@ -23,6 +24,8 @@ export class DocenteList {
   protected readonly rol = signal('');
   /** undefined = formulario cerrado; null = nuevo. */
   protected readonly editando = signal<Usuario | null | undefined>(undefined);
+
+  protected readonly asignando = signal<Usuario | null>(null);
 
   protected readonly visibles = computed(() => {
     const q = normalizar(this.busqueda());

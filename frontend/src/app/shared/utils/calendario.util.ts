@@ -17,22 +17,22 @@ export interface Evento extends DiaMarcado {
 /** Calendario de un periodo listo para consultar por fecha. */
 export class VistaCalendario {
   private readonly marcas: Map<string, DiaMarcado>;
-  private readonly listasPorDia: Map<string, number>;
+  private readonly registrosPorDia: Map<string, number>;
 
   constructor(
     readonly periodo: Periodo,
     private readonly datos: Calendario,
   ) {
     this.marcas = new Map(datos.dias.map((d) => [d.fecha, d]));
-    this.listasPorDia = new Map(datos.listas.map((l) => [l.fecha, l.total]));
+    this.registrosPorDia = new Map(datos.registros.map((l) => [l.fecha, l.total]));
   }
 
   marca(fecha: string): DiaMarcado | undefined {
     return this.marcas.get(fecha);
   }
 
-  listas(fecha: string): number {
-    return this.listasPorDia.get(fecha) ?? 0;
+  registros(fecha: string): number {
+    return this.registrosPorDia.get(fecha) ?? 0;
   }
 
   trimestre(fecha: string): Trimestre | undefined {
@@ -54,7 +54,7 @@ export class VistaCalendario {
   }
 
   anuladas(fecha: string): number {
-    return ['FERIADO', 'SUSPENSION'].includes(this.estado(fecha)) ? this.listas(fecha) : 0;
+    return ['FERIADO', 'SUSPENSION'].includes(this.estado(fecha)) ? this.registros(fecha) : 0;
   }
 
   diasLectivos(desde: string, hasta: string): number {

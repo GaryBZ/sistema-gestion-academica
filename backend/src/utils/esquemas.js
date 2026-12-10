@@ -21,4 +21,12 @@ const correo = opcional('Correo', 150).refine((v) => !v || z.email().safeParse(v
 
 const titulos = z.array(z.object({ nivel: texto('Nivel del título', 50), titulo: texto('Título', 150) })).max(10);
 
-module.exports = { z, texto, opcional, cedula, fecha, id, correo, titulos };
+/** Falta (todo el día), o fuga / comportamiento con su hora de clase. */
+const marca = z.object({
+  tipo: z.enum(['FALTA', 'FUGA', 'COMPORTAMIENTO'], { error: 'Tipo de registro inválido' }),
+  hora: z.int().min(1, 'La hora va de 1 a 8').max(8, 'La hora va de 1 a 8').nullable(),
+  justificada: z.boolean().default(false),
+}).refine((m) => (m.tipo === 'FALTA') === (m.hora === null), 'Indica la hora de la fuga o del comportamiento')
+  .refine((m) => m.tipo === 'FALTA' || !m.justificada, 'Solo se justifican las faltas');
+
+module.exports = { z, texto, opcional, cedula, fecha, id, correo, titulos, marca };
