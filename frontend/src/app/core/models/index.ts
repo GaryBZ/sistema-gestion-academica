@@ -211,3 +211,37 @@ export interface Clase {
   docente_id: number;
   docente: string;
 }
+
+export interface Conteos {
+  /** Faltas sin justificar. */
+  faltas: number;
+  justificadas: number;
+  fugas: number;
+  comportamiento: number;
+}
+
+export interface ConteoCurso extends Conteos {
+  curso_id: number;
+  curso: string;
+  tutor: string | null;
+  estudiantes: number;
+  /** Días en que el curso tiene novedades o la lista confirmada. */
+  dias_registrados: number;
+}
+
+export interface ConteoEstudiante extends Conteos {
+  matricula_id: number;
+  apellidos: string;
+  nombres: string;
+  representante_nombre: string | null;
+  representante_telefono: string | null;
+  curso_id: number;
+  curso: string;
+}
+
+/** Totales de todo el colegio entre dos fechas. */
+export interface Estadisticas {
+  dias: (Conteos & { fecha: string })[];
+  horas: (Conteos & { hora: number })[];
+  cursos: ConteoCurso[];
+}

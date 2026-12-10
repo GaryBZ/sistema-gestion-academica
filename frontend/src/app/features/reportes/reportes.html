@@ -1,0 +1,62 @@
+<div class="flex flex-wrap items-end justify-between gap-3">
+  <div>
+    <p class="eyebrow">{{ esAdmin ? 'Control diario' : 'Docente' }}</p>
+    <h1 class="mt-1 text-2xl">Reportes</h1>
+    <p class="muted text-sm">Descárgalos en PDF para imprimir o en Excel para editar.</p>
+  </div>
+  @if (trimestres().length) {
+    <select #t class="input w-auto!" aria-label="Trimestre" (change)="trimestre.set(+t.value)">
+      @for (x of trimestres(); track x.numero) {
+        <option [value]="x.numero" [selected]="x.numero === trimestre()">{{ nombreTrimestre(x.numero) }}</option>
+      }
+    </select>
+  }
+</div>
+
+<ng-template #botones let-id>
+  <div class="mt-auto flex gap-2 pt-4">
+    @for (f of formatos; track f) {
+      <button class="btn flex-1" type="button" [class]="f === 'PDF' ? 'btn-primary' : 'btn-secondary'"
+        [disabled]="!!generando()" (click)="generar(id, f)">
+        <app-icono nombre="bajar" /> {{ generando() === id + f ? 'Generando…' : f }}
+      </button>
+    }
+  </div>
+</ng-template>
+
+@if (error()) {
+  <p class="aviso-error mt-5" role="alert">{{ error() }}</p>
+} @else if (cursos(); as lista) {
+  @if (!lista.length || !trimestres().length) {
+    <p class="card mt-5 p-6 text-center">{{ lista.length ? 'El periodo lectivo aún no empieza.' : 'Aún no hay cursos.' }}</p>
+  } @else {
+    <div class="mt-5 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      <section class="card flex flex-col p-5">
+        <h2 class="text-base">Cuadro de asistencia</h2>
+        <p class="muted mt-1 mb-3 text-sm">La lista con la leyenda f, J, F-h y C-h. El PDF sale por mes y con espacio para firmas.</p>
+        <select #c class="input" aria-label="Curso" (change)="cursoId.set(+c.value)">
+          @if (esAdmin) { <option value="0" [selected]="!cursoId()">Todos los cursos</option> }
+          @for (x of lista; track x.id) {
+            <option [value]="x.id" [selected]="x.id === cursoId()">{{ x.grado }} {{ x.paralelo }} {{ x.figura_profesional }}</option>
+          }
+        </select>
+        <ng-container [ngTemplateOutlet]="botones" [ngTemplateOutletContext]="{ $implicit: 'cuadro' }" />
+      </section>
+      @if (esAdmin) {
+        <section class="card flex flex-col p-5">
+          <h2 class="text-base">Resumen por curso</h2>
+          <p class="muted mt-1 text-sm">Faltas, fugas, conducta, porcentaje de inasistencia y estudiantes en riesgo de todo el colegio.</p>
+          <ng-container [ngTemplateOutlet]="botones" [ngTemplateOutletContext]="{ $implicit: 'cursos' }" />
+        </section>
+        <section class="card flex flex-col p-5">
+          <h2 class="text-base">Estudiantes en riesgo</h2>
+          <p class="muted mt-1 text-sm">Quiénes pasan o están cerca del límite de faltas, con el contacto de su representante.</p>
+          <ng-container [ngTemplateOutlet]="botones" [ngTemplateOutletContext]="{ $implicit: 'riesgo' }" />
+        </section>
+      }
+    </div>
+    <p class="muted mt-4 text-sm">El reporte de un solo estudiante se descarga desde su ficha.</p>
+  }
+} @else {
+  <p class="muted mt-5">Cargando…</p>
+}

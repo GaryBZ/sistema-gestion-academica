@@ -15,6 +15,11 @@
         </p>
       }
     </div>
+    @if (vista()) {
+      <button class="btn btn-secondary order-last" type="button" [disabled]="generando()" (click)="descargar()">
+        <app-icono nombre="bajar" /> {{ generando() ? 'Generando…' : 'Reporte PDF' }}
+      </button>
+    }
     @if (f.estudiante.estado === 'RETIRADO') { <span class="chip">Retirado</span> }
     @else if (resumen()?.alerta === 'RIESGO') { <span class="chip chip-falta">En riesgo por faltas</span> }
     @else if (resumen()?.alerta === 'ATENCION') { <span class="chip chip-atraso">Cerca del límite de faltas</span> }

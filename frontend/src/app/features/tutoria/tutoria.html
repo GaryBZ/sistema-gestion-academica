@@ -22,6 +22,7 @@
           }
         </select>
       }
+      <a class="btn btn-secondary" routerLink="/reportes" [queryParams]="{ curso: c.id }">Reporte</a>
       <a class="btn btn-primary" routerLink="/asistencia" [queryParams]="{ curso: c.id }">Ver asistencia</a>
     </div>
   }

@@ -11,6 +11,8 @@ export function horasDe(marcas: Marca[], tipo: Exclude<TipoNovedad, 'FALTA'>): n
   return marcas.filter((m) => m.tipo === tipo).map((m) => m.hora!);
 }
 
+export type Alerta = 'RIESGO' | 'ATENCION' | null;
+
 export interface Resumen {
   faltas: number;
   justificadas: number;
@@ -18,10 +20,16 @@ export interface Resumen {
   comportamiento: number;
   /** Porcentaje de las horas de clase del rango perdidas sin justificar. */
   porcentaje: number;
-  alerta: 'RIESGO' | 'ATENCION' | null;
+  alerta: Alerta;
 }
 
 const HORAS_POR_DIA = 6;
+
+/** Porcentaje de las clases perdidas sin justificar en un rango con `dias` de clase. */
+export function riesgo(faltas: number, fugas: number, dias: number): { porcentaje: number; alerta: Alerta } {
+  const porcentaje = dias ? ((faltas * HORAS_POR_DIA + fugas) / (dias * HORAS_POR_DIA)) * 100 : 0;
+  return { porcentaje, alerta: porcentaje >= 10 ? 'RIESGO' : porcentaje >= 7 ? 'ATENCION' : null };
+}
 
 /**
  * Resume las novedades de UN estudiante en un rango. La fuga cuenta como
@@ -33,15 +41,12 @@ export function resumir(novedades: Novedad[], vista: VistaCalendario, desde: str
   const contar = (f: (n: Novedad) => boolean) => validas.filter(f).length;
   const faltas = contar((n) => n.tipo === 'FALTA' && !n.justificada);
   const fugas = contar((n) => n.tipo === 'FUGA');
-  const dias = vista.diasLectivos(desde, hasta);
-  const porcentaje = dias ? ((faltas * HORAS_POR_DIA + fugas) / (dias * HORAS_POR_DIA)) * 100 : 0;
   return {
     faltas,
     fugas,
     justificadas: contar((n) => n.justificada),
     comportamiento: contar((n) => n.tipo === 'COMPORTAMIENTO'),
-    porcentaje,
-    alerta: porcentaje >= 10 ? 'RIESGO' : porcentaje >= 7 ? 'ATENCION' : null,
+    ...riesgo(faltas, fugas, vista.diasLectivos(desde, hasta)),
   };
 }
 

@@ -7,6 +7,7 @@ const estudiantes = require('../controllers/estudiante.controller');
 const incidencias = require('../controllers/incidencia.controller');
 const asignaciones = require('../controllers/asignacion.controller');
 const horarios = require('../controllers/horario.controller');
+const estadisticas = require('../controllers/estadistica.controller');
 const cursos = require('../controllers/curso.controller');
 const { verifyToken, exigirClaveCambiada, requireRole } = require('../middlewares/auth.middleware');
 
@@ -72,6 +73,9 @@ router.delete('/asignaciones/:id', admin, asignaciones.eliminar);
 router.post('/estudiantes', admin, estudiantes.crear);
 router.post('/estudiantes/importar', admin, estudiantes.importar);
 router.put('/estudiantes/:id', admin, estudiantes.actualizar);
+
+router.get('/estadisticas', admin, estadisticas.resumen);
+router.get('/estadisticas/estudiantes', admin, estadisticas.estudiantes);
 
 router.put('/calendario', admin, calendario.marcar);
 

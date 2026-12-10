@@ -1,71 +1,187 @@
-<section class="rounded-lg bg-linear-to-r from-primary-800 to-primary-600 p-5 text-white md:p-7">
-  <p class="text-sm text-primary-200 first-letter:uppercase">{{ hoy | date: 'EEEE, d \'de\' MMMM \'de\' y' }}</p>
-  <h1 class="mt-1 text-2xl text-white!">Hola, {{ auth.usuario()?.nombres }}</h1>
-  @if (datos()?.vista; as v) {
-    <p class="mt-3 inline-flex flex-wrap items-center gap-x-2 rounded-full bg-white/15 px-3 py-1 text-sm font-semibold">
-      Hoy: {{ nombreEstado[v.estado(hoy)] }}@if (v.marca(hoy)?.descripcion; as d) { · {{ d }} }
-    </p>
-    <a class="ml-1 inline-block px-2 py-1 text-sm font-semibold underline" routerLink="/asistencia" [queryParams]="{ ver: 'control' }">Ver listas de hoy</a>
+<section
+  class="flex flex-wrap items-center justify-between gap-5 rounded-lg bg-linear-to-r from-primary-800 to-primary-600 p-5 text-white md:p-7"
+>
+  <div>
+    <p class="text-sm text-primary-200 first-letter:uppercase">{{ hoy | date: "EEEE, d 'de' MMMM 'de' y" }}</p>
+    <h1 class="mt-1 text-2xl text-white!">Hola, {{ auth.usuario()?.nombres }}</h1>
+    @if (dia(); as d) {
+      <p class="mt-3 inline-block rounded-full bg-white/15 px-3 py-1 text-sm font-semibold">
+        Hoy: {{ nombreEstado[d.vista.estado(hoy)] }}
+        @if (d.vista.marca(hoy)?.descripcion; as t) {
+          · {{ t }}
+        }
+      </p>
+    }
+  </div>
+  @if (resumenHoy(); as r) {
+    <dl class="flex flex-wrap gap-x-8 gap-y-3">
+      <div class="flex flex-col-reverse">
+        <dt class="text-sm text-primary-200">Listas tomadas hoy</dt>
+        <dd class="display mono text-2xl">{{ r.listas }}</dd>
+      </div>
+      <div class="flex flex-col-reverse">
+        <dt class="text-sm text-primary-200">Faltan hoy</dt>
+        <dd class="display mono text-2xl">{{ r.faltan }}</dd>
+      </div>
+      <div class="flex flex-col-reverse">
+        <dt class="text-sm text-primary-200">Estudiantes</dt>
+        <dd class="display mono text-2xl">{{ r.estudiantes }}</dd>
+      </div>
+    </dl>
   }
 </section>
 
 @if (error()) {
   <p class="aviso-error mt-4" role="alert">{{ error() }}</p>
-} @else if (datos(); as d) {
-  <section class="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
-    @for (r of resumen(); track r.texto) {
-      <a class="card flex items-center gap-3 p-4 transition hover:border-primary-300 hover:shadow-sm" [routerLink]="r.ruta">
-        <span class="grid size-11 shrink-0 place-items-center rounded-md bg-primary-50 text-primary-600">
-          <app-icono [nombre]="r.icono" [tamano]="22" />
-        </span>
-        <span>
-          <strong class="display mono block text-2xl leading-none">{{ r.valor }}</strong>
-          <span class="muted text-sm">{{ r.texto }}</span>
-        </span>
-      </a>
-    }
+}
+@if (resumenHoy()?.sinTutor; as n) {
+  <a class="mt-3 block text-sm font-semibold text-st-atraso hover:underline" routerLink="/admin/cursos">
+    {{ n === 1 ? 'Hay 1 curso sin tutor' : 'Hay ' + n + ' cursos sin tutor' }}
+  </a>
+}
+
+@if (periodos()?.length === 0) {
+  <section class="card mt-4 p-5">
+    No hay un periodo lectivo. <a class="font-semibold text-primary-600" routerLink="/admin/periodos">Configurar periodos</a>
   </section>
-
-  @if (d.vista; as v) {
-    <div class="mt-4 grid items-start gap-4 lg:grid-cols-[3fr_2fr]">
-      <section class="card p-5">
-        <h2 class="text-lg">Periodo {{ v.periodo.nombre }}</h2>
-        <ul class="mt-3 divide-y divide-line">
-          @for (t of v.periodo.trimestres; track t.numero) {
-            @let estado = estadoTrimestre(t);
-            <li class="flex items-center justify-between gap-3 py-3">
-              <div>
-                <strong class="text-sm">{{ nombreTrimestre(t.numero) }}</strong>
-                <p class="muted text-sm">{{ t.fecha_inicio | date: 'd MMM y' }} – {{ t.fecha_fin | date: 'd MMM y' }}</p>
-              </div>
-              <span class="chip" [class.chip-primary]="estado === 'En curso'">{{ estado }}</span>
-            </li>
-          }
-        </ul>
-      </section>
-
-      <section class="card p-5">
-        <div class="flex items-center justify-between gap-2">
-          <h2 class="text-lg">Próximos eventos</h2>
-          <a class="text-sm font-semibold text-primary-600 hover:underline" routerLink="/admin/calendario">Ver calendario</a>
-        </div>
-        <ul class="mt-3 divide-y divide-line">
-          @for (e of v.eventos(hoy).slice(0, 4); track e.fecha) {
-            <li class="flex items-center justify-between gap-3 py-3 text-sm">
-              <span><strong class="block">{{ e.descripcion }}</strong><span class="muted">{{ nombreEstado[e.estado] }}</span></span>
-              <span class="muted mono shrink-0">{{ e.fecha | date: 'd MMM' }}</span>
-            </li>
-          } @empty {
-            <li class="muted py-3 text-sm">No hay eventos próximos.</li>
-          }
-        </ul>
-      </section>
+} @else if (vista(); as v) {
+  <div class="mt-6 mb-3 flex flex-wrap items-center justify-between gap-3">
+    <h2 class="text-lg">Indicadores</h2>
+    <div class="flex flex-wrap gap-2">
+      <select #p class="input w-auto!" aria-label="Año lectivo" (change)="elegirPeriodo(+p.value)">
+        @for (x of periodos(); track x.id) {
+          <option [value]="x.id" [selected]="x.id === v.periodo.id">{{ x.nombre }}</option>
+        }
+      </select>
+      <select #t class="input w-auto!" aria-label="Trimestre" (change)="elegirTrimestre(+t.value)">
+        <option value="0" [selected]="!trimestre()">Todo el año</option>
+        @for (x of v.periodo.trimestres; track x.numero) {
+          <option [value]="x.numero" [selected]="x.numero === trimestre()">{{ nombreTrimestre(x.numero) }}</option>
+        }
+      </select>
+      <select #m class="input w-auto!" aria-label="Mes" (change)="mes.set(m.value)">
+        <option value="" [selected]="!mes()">Todos los meses</option>
+        @for (x of meses(); track x.valor) {
+          <option [value]="x.valor" [selected]="x.valor === mes()">{{ x.texto }}</option>
+        }
+      </select>
     </div>
-  } @else {
-    <section class="card mt-4 p-5">
-      No hay un periodo activo. <a class="font-semibold text-primary-600" routerLink="/admin/periodos">Configurar periodos</a>
+  </div>
+
+  @if (!fechas()) {
+    <p class="card p-6 text-center">Este periodo aún no empieza.</p>
+  } @else if (datos() && !hayRegistros()) {
+    <p class="card p-6 text-center">No hay asistencia registrada en estas fechas.</p>
+  } @else if (datos()) {
+    @let k = totales();
+    <div class="transition-opacity" [class.opacity-50]="cargando()">
+      <dl class="grid grid-cols-2 gap-3 lg:grid-cols-5">
+        <div class="card p-4 max-lg:col-span-2">
+          <dt class="muted text-sm">Asistencia</dt>
+          <dd class="display text-2xl">{{ k.asistencia === null ? '—' : (k.asistencia | number: '1.1-1') + ' %' }}</dd>
+          <dd class="muted mt-1 text-xs">Con el {{ k.registrado }} % de las listas registradas</dd>
+        </div>
+        <div class="card p-4">
+          <dt class="muted text-sm">Faltas</dt>
+          <dd class="display text-2xl">{{ k.faltas + k.justificadas | number }}</dd>
+          <dd class="muted mt-1 text-xs">{{ k.justificadas | number }} justificadas</dd>
+        </div>
+        <div class="card p-4">
+          <dt class="muted text-sm">Fugas</dt>
+          <dd class="display text-2xl">{{ k.fugas | number }}</dd>
+        </div>
+        <div class="card p-4">
+          <dt class="muted text-sm">Mal comportamiento</dt>
+          <dd class="display text-2xl">{{ k.comportamiento | number }}</dd>
+        </div>
+        <div class="card p-4">
+          <dt class="muted text-sm">En riesgo por faltas</dt>
+          <dd class="display text-2xl" [class.text-st-falta]="enRiesgo().length">{{ enRiesgo().length }}</dd>
+          <dd class="muted mt-1 text-xs">{{ nombreTrimestre(trimestreRiesgo()?.numero ?? 1) }}</dd>
+        </div>
+      </dl>
+
+      <div class="mt-3 grid items-start gap-3 grid-cols-1 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <div class="grid min-w-0 grid-cols-1 gap-3">
+          <section class="card p-5">
+            <h3 class="mb-3 text-base">Faltas por {{ unidad() }}</h3>
+            <app-columnas
+              [series]="seriesFaltas"
+              [puntos]="tendencia()"
+              [eje]="unidad() === 'día' ? 'Día' : unidad() === 'mes' ? 'Mes' : 'Semana'"
+            />
+          </section>
+          <div class="grid grid-cols-1 items-start gap-3 md:grid-cols-2">
+            <section class="card p-5">
+              <h3 class="text-base">Faltas según el día</h3>
+              <p class="muted mb-3 text-xs">Promedio en todo el colegio.</p>
+              <app-columnas [series]="seriePromedio" [puntos]="porDiaSemana()" eje="Día" [decimales]="1" />
+            </section>
+            <section class="card p-5">
+              <h3 class="mb-3 text-base">Fugas y conducta por hora</h3>
+              <app-columnas [series]="seriesConducta" [puntos]="porHora()" eje="Hora de clase" />
+            </section>
+          </div>
+        </div>
+        <div class="grid min-w-0 grid-cols-1 gap-3">
+          <section class="card p-5">
+            <h3 class="text-base">Inasistencia por curso</h3>
+            <p class="muted mb-3 text-xs">Estudiantes que faltan en un día, en promedio.</p>
+            @if (porCurso().length) {
+              <app-barras [barras]="porCurso()" unidad=" %" />
+            } @else {
+              <p class="muted text-sm">Sin registros en estas fechas.</p>
+            }
+          </section>
+          <section class="card p-5">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-base">Estudiantes en riesgo</h3>
+              <a class="text-sm font-semibold text-primary-600 hover:underline" routerLink="/reportes">Ver reporte</a>
+            </div>
+            <p class="muted text-xs">Clases perdidas sin justificar, {{ nombreTrimestre(trimestreRiesgo()?.numero ?? 1) }}.</p>
+            <ul class="mt-2 divide-y divide-line">
+              @for (e of enRiesgo().slice(0, 6); track e.matricula_id) {
+                <li class="flex items-center justify-between gap-3 py-2">
+                  <a class="min-w-0 truncate text-sm font-semibold hover:underline" [routerLink]="['/estudiantes', e.matricula_id]"
+                    >{{ e.apellidos }} {{ e.nombres }}</a
+                  >
+                  <span class="flex shrink-0 items-center gap-2"
+                    ><span class="muted text-xs">{{ e.curso }}</span
+                    ><span class="chip chip-falta mono">{{ e.porcentaje | number: '1.1-1' }} %</span></span
+                  >
+                </li>
+              } @empty {
+                <li class="muted py-3 text-sm">Ningún estudiante en riesgo.</li>
+              }
+            </ul>
+          </section>
+        </div>
+      </div>
+    </div>
+  } @else if (cargando()) {
+    <p class="muted">Cargando…</p>
+  }
+
+  @if (dia(); as d) {
+    <section class="card mt-3 p-5">
+      <div class="flex items-center justify-between gap-2">
+        <h3 class="text-base">Próximos eventos</h3>
+        <a class="text-sm font-semibold text-primary-600 hover:underline" routerLink="/admin/calendario">Ver calendario</a>
+      </div>
+      <ul class="mt-2 divide-y divide-line">
+        @for (e of d.vista.eventos(hoy).slice(0, 4); track e.fecha) {
+          <li class="flex items-center justify-between gap-3 py-2.5 text-sm">
+            <span
+              ><strong>{{ e.descripcion }}</strong> <span class="muted">· {{ nombreEstado[e.estado] }}</span></span
+            >
+            <span class="muted mono shrink-0">{{ e.fecha | date: 'd MMM' }}</span>
+          </li>
+        } @empty {
+          <li class="muted py-3 text-sm">No hay eventos próximos.</li>
+        }
+      </ul>
     </section>
   }
-} @else {
+} @else if (!error()) {
   <p class="muted mt-4">Cargando…</p>
 }

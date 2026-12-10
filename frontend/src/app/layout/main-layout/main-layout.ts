@@ -12,18 +12,18 @@ import { Sidebar } from '../sidebar/sidebar';
   imports: [RouterOutlet, Sidebar, Navbar, BottomNav],
   template: `
     <div class="min-h-dvh md:grid md:grid-cols-[256px_minmax(0,1fr)]">
-      <app-sidebar class="hidden md:block" [opciones]="opciones()" />
+      <app-sidebar class="hidden md:block" [grupos]="grupos()" />
       <div class="min-w-0">
         <app-navbar class="md:hidden" />
         <main class="mx-auto w-full max-w-7xl px-4 pt-5 pb-28 md:px-8 md:py-8"><router-outlet /></main>
       </div>
-      <app-bottom-nav class="md:hidden" [opciones]="opciones()" />
+      <app-bottom-nav class="md:hidden" [grupos]="grupos()" />
     </div>
   `,
 })
 export class MainLayout {
   private readonly auth = inject(AuthService);
-  protected readonly opciones = computed(() => MENU[this.auth.usuario()?.rol ?? 'ESTUDIANTE']);
+  protected readonly grupos = computed(() => MENU[this.auth.usuario()?.rol ?? 'ESTUDIANTE']);
 
   constructor() {
     // Para la tarjeta del menú. Si falla, simplemente no se muestra.

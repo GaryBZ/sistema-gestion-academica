@@ -88,6 +88,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/tutoria/tutoria').then((m) => m.Tutoria),
       },
       {
+        path: 'reportes',
+        title: 'Reportes · SGA 6 de Agosto',
+        loadComponent: () => import('./features/reportes/reportes').then((m) => m.Reportes),
+      },
+      {
         path: 'asistencia',
         title: 'Asistencia · SGA 6 de Agosto',
         loadComponent: () => import('./features/asistencia/asistencia').then((m) => m.Asistencia),

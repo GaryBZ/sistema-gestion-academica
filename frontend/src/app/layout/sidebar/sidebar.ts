@@ -4,7 +4,7 @@ import { AuthService } from '../../core/services/auth.service';
 import { PeriodosService } from '../../core/services/periodos.service';
 import { Icono } from '../../shared/components/icono/icono';
 import { hoy, nombreTrimestre, semanaDelTrimestre } from '../../shared/utils/fecha.util';
-import { OpcionMenu } from '../menu';
+import { GrupoMenu } from '../menu';
 
 @Component({
   selector: 'app-sidebar',
@@ -12,7 +12,7 @@ import { OpcionMenu } from '../menu';
   templateUrl: './sidebar.html',
 })
 export class Sidebar {
-  readonly opciones = input.required<OpcionMenu[]>();
+  readonly grupos = input.required<GrupoMenu[]>();
   protected readonly auth = inject(AuthService);
   protected readonly periodo = inject(PeriodosService).actual;
 

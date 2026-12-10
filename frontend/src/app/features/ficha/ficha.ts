@@ -9,8 +9,9 @@ import { ToastService } from '../../core/services/toast.service';
 import { VistaPeriodoService } from '../../core/services/vista-periodo.service';
 import { Icono } from '../../shared/components/icono/icono';
 import { VistaCalendario } from '../../shared/utils/calendario.util';
-import { nombreTrimestre } from '../../shared/utils/fecha.util';
+import { nombreTrimestre, rango } from '../../shared/utils/fecha.util';
 import { mensajeError } from '../../shared/utils/mensaje-error.util';
+import { fichaAPdf } from '../../shared/utils/reportes/pdf.util';
 import { historial, resumir } from '../../shared/utils/novedad.util';
 
 /** Ficha del estudiante: datos, resumen del trimestre e historial. */
@@ -34,6 +35,7 @@ export class Ficha implements OnInit {
   protected readonly vista = signal<VistaCalendario | null>(null);
   protected readonly trimestre = signal(1);
   protected readonly error = signal('');
+  protected readonly generando = signal(false);
   protected readonly enviando = signal(false);
   protected readonly nombreTrimestre = nombreTrimestre;
 
@@ -63,6 +65,24 @@ export class Ficha implements OnInit {
     const f = this.ficha();
     return f ? historial(f.novedades, f.incidencias) : [];
   });
+
+  /** Reporte para el representante. Sin las observaciones, que son de uso interno. */
+  protected async descargar() {
+    const f = this.ficha()!;
+    const v = this.vista()!;
+    const trimestres = v.periodo.trimestres
+      // Sin registros de nadie, un cero solo significa que el trimestre no se cargó
+      .filter((t) => rango(t.fecha_inicio, t.fecha_fin).some((d) => v.registros(d)))
+      .map((t) => ({ numero: t.numero, ...resumir(f.novedades, v, t.fecha_inicio, t.fecha_fin) }));
+    this.generando.set(true);
+    try {
+      await fichaAPdf(f, v.periodo.nombre, trimestres, historial(f.novedades.filter((n) => v.esLectivo(n.fecha)), []));
+    } catch (e) {
+      this.toast.mostrar(mensajeError(e));
+    } finally {
+      this.generando.set(false);
+    }
+  }
 
   ngOnInit() {
     this.vistaApi.cargar().subscribe({
