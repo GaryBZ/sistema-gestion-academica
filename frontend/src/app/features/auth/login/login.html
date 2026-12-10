@@ -1,0 +1,40 @@
+<div class="grid min-h-dvh lg:grid-cols-2">
+  <section class="hidden flex-col items-center justify-center gap-6 bg-nav-bg p-10 text-center lg:flex">
+    <img src="brand/escudo.webp" alt="" class="w-72" />
+    <div>
+      <p class="display text-2xl text-white">Colegio de Bachillerato<br />6 de Agosto</p>
+      <p class="mt-2 text-nav-text">El Guabo · El Oro</p>
+    </div>
+  </section>
+
+  <main class="flex items-center justify-center p-5">
+    <form class="grid w-full max-w-sm gap-5" [formGroup]="form" (ngSubmit)="ingresar()" novalidate>
+      <img src="brand/escudo.webp" alt="Colegio de Bachillerato 6 de Agosto" class="mx-auto w-36 lg:hidden" />
+      <div class="text-center lg:text-left">
+        <h1 class="text-2xl">Bienvenido</h1>
+        <p class="muted mt-1">Sistema de Gestión Académica</p>
+      </div>
+
+      <label class="field">
+        <span>Cédula</span>
+        <input class="input" formControlName="cedula" autocomplete="username" inputmode="numeric" />
+      </label>
+      <label class="field">
+        <span>Contraseña</span>
+        <input class="input" formControlName="clave" autocomplete="current-password"
+          [type]="verClave() ? 'text' : 'password'" />
+      </label>
+      <label class="flex cursor-pointer items-center gap-2 text-sm text-ink-700">
+        <input type="checkbox" [checked]="verClave()" (change)="verClave.set(!verClave())" /> Mostrar contraseña
+      </label>
+
+      @if (error()) {
+        <p class="aviso-error" role="alert">{{ error() }}</p>
+      }
+      <button class="btn btn-primary btn-lg" type="submit" [disabled]="enviando()">
+        {{ enviando() ? 'Ingresando…' : 'Ingresar' }}
+      </button>
+      <p class="muted text-center text-xs">¿Primera vez? Tu contraseña es tu número de cédula.</p>
+    </form>
+  </main>
+</div>
