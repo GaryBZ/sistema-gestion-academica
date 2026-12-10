@@ -1,59 +1,68 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { forkJoin, map, of, switchMap } from 'rxjs';
-import { Curso, Periodo, Usuario } from '../../../core/models';
+import { forkJoin, of, switchMap } from 'rxjs';
+import { Calendario, Curso, Usuario } from '../../../core/models';
 import { AuthService } from '../../../core/services/auth.service';
+import { CalendarioService } from '../../../core/services/calendario.service';
 import { CursosService } from '../../../core/services/cursos.service';
 import { PeriodosService } from '../../../core/services/periodos.service';
 import { UsuariosService } from '../../../core/services/usuarios.service';
+import { Icono, NombreIcono } from '../../../shared/components/icono/icono';
+import { NOMBRE_ESTADO, VistaCalendario } from '../../../shared/utils/calendario.util';
+import { estadoTrimestre, hoy, nombreTrimestre } from '../../../shared/utils/fecha.util';
 import { mensajeError } from '../../../shared/utils/mensaje-error.util';
 
 interface Datos {
-  periodo: Periodo | null;
   cursos: Curso[];
   docentes: Usuario[];
+  vista: VistaCalendario | null;
 }
 
 @Component({
   selector: 'app-dashboard',
-  imports: [RouterLink, DatePipe],
+  imports: [RouterLink, DatePipe, Icono],
   templateUrl: './dashboard.html',
 })
 export class Dashboard {
   protected readonly auth = inject(AuthService);
   private readonly cursosApi = inject(CursosService);
+  private readonly calendarioApi = inject(CalendarioService);
 
   protected readonly datos = signal<Datos | null>(null);
   protected readonly error = signal('');
+  protected readonly hoy = hoy();
+  protected readonly nombreEstado = NOMBRE_ESTADO;
+  protected readonly nombreTrimestre = nombreTrimestre;
+  protected readonly estadoTrimestre = estadoTrimestre;
 
   protected readonly resumen = computed(() => {
     const d = this.datos();
     if (!d) return [];
     const cursos = d.cursos.filter((c) => c.activo);
+    const tarjeta = (texto: string, valor: number, ruta: string, icono: NombreIcono) => ({ texto, valor, ruta, icono });
     return [
-      { texto: 'Cursos', valor: cursos.length, ruta: '/admin/cursos' },
-      { texto: 'Estudiantes', valor: cursos.reduce((n, c) => n + c.total_estudiantes, 0), ruta: '/admin/cursos' },
-      { texto: 'Docentes', valor: d.docentes.filter((u) => u.activo).length, ruta: '/admin/personal' },
-      { texto: 'Cursos sin tutor', valor: cursos.filter((c) => !c.tutor_id).length, ruta: '/admin/cursos' },
+      tarjeta('Cursos', cursos.length, '/admin/cursos', 'cursos'),
+      tarjeta('Estudiantes', cursos.reduce((n, c) => n + c.total_estudiantes, 0), '/admin/cursos', 'tutor'),
+      tarjeta('Docentes', d.docentes.filter((u) => u.activo).length, '/admin/personal', 'personal'),
+      tarjeta('Cursos sin tutor', cursos.filter((c) => !c.tutor_id).length, '/admin/cursos', 'cuenta'),
     ];
   });
 
   constructor() {
-    const periodo$ = inject(PeriodosService).activo().pipe(
+    const delPeriodo$ = inject(PeriodosService).activo().pipe(
       switchMap((periodo) =>
-        (periodo ? this.cursosApi.listar(periodo.id) : of<Curso[]>([])).pipe(map((cursos) => ({ periodo, cursos }))),
+        forkJoin({
+          periodo: of(periodo),
+          cursos: periodo ? this.cursosApi.listar(periodo.id) : of<Curso[]>([]),
+          calendario: periodo ? this.calendarioApi.obtener(periodo.id) : of<Calendario>({ dias: [], listas: [] }),
+        }),
       ),
     );
-    forkJoin([periodo$, inject(UsuariosService).listar('DOCENTE')]).subscribe({
-      next: ([p, docentes]) => this.datos.set({ ...p, docentes }),
+    forkJoin([delPeriodo$, inject(UsuariosService).listar('DOCENTE')]).subscribe({
+      next: ([{ periodo, cursos, calendario }, docentes]) =>
+        this.datos.set({ cursos, docentes, vista: periodo && new VistaCalendario(periodo, calendario) }),
       error: (e) => this.error.set(mensajeError(e)),
     });
-  }
-
-  protected estadoTrimestre(inicio: string, fin: string): string {
-    const d = new Date();
-    const hoy = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
-    return hoy < inicio ? 'Próximo' : hoy > fin ? 'Finalizado' : 'En curso';
   }
 }

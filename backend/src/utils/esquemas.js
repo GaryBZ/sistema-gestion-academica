@@ -17,4 +17,8 @@ const fecha = z.iso.date({ error: 'Fecha inválida (AAAA-MM-DD)' });
 const id = z.coerce.number({ error: 'Identificador inválido' }).int('Identificador inválido')
   .positive('Identificador inválido').max(2147483647, 'Identificador inválido');
 
-module.exports = { z, texto, opcional, cedula, fecha, id };
+const correo = opcional('Correo', 150).refine((v) => !v || z.email().safeParse(v).success, 'El correo no es válido');
+
+const titulos = z.array(z.object({ nivel: texto('Nivel del título', 50), titulo: texto('Título', 150) })).max(10);
+
+module.exports = { z, texto, opcional, cedula, fecha, id, correo, titulos };

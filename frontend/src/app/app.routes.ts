@@ -41,6 +41,12 @@ export const routes: Routes = [
               import('./features/admin/docentes/docente-list/docente-list').then((m) => m.DocenteList),
           },
           {
+            path: 'calendario',
+            title: 'Calendario · SGA 6 de Agosto',
+            loadComponent: () =>
+              import('./features/admin/calendario/calendario-view/calendario-view').then((m) => m.CalendarioView),
+          },
+          {
             path: 'periodos',
             title: 'Periodos · SGA 6 de Agosto',
             loadComponent: () =>
@@ -53,6 +59,11 @@ export const routes: Routes = [
         title: 'Inicio · SGA 6 de Agosto',
         canActivate: [rolGuard('DOCENTE')],
         loadComponent: () => import('./features/docente/inicio/inicio').then((m) => m.Inicio),
+      },
+      {
+        path: 'mi-cuenta',
+        title: 'Mi cuenta · SGA 6 de Agosto',
+        loadComponent: () => import('./features/cuenta/cuenta').then((m) => m.Cuenta),
       },
       {
         path: '',

@@ -1,0 +1,46 @@
+<aside class="sticky top-0 flex h-dvh flex-col gap-4 overflow-y-auto bg-nav-bg p-4 text-nav-text">
+  <div class="flex items-center gap-3 border-b border-nav-line pb-4">
+    <img class="w-12" src="brand/isotipo.webp" alt="" width="48" height="59" />
+    <div>
+      <div class="display text-sm leading-tight text-white">Colegio de Bachillerato<br />6 de Agosto</div>
+      <div class="mt-0.5 text-xs text-nav-text-dim">Gestión Académica</div>
+    </div>
+  </div>
+
+  <nav class="grid gap-1" aria-label="Principal">
+    @for (o of opciones(); track o.ruta) {
+      <a [routerLink]="o.ruta" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="{ exact: true }"
+        routerLinkActive="bg-white/10 font-semibold text-white shadow-[inset_3px_0_0_var(--primary-400)]"
+        class="flex items-center gap-3 rounded-sm px-3 py-2.5 text-sm hover:bg-white/5 hover:text-white">
+        <app-icono [nombre]="o.icono" [tamano]="20" /> {{ o.texto }}
+      </a>
+    }
+  </nav>
+
+  <div class="mt-auto grid gap-3">
+    @if (periodo(); as p) {
+      <div class="rounded-md border border-nav-line bg-white/5 p-3.5">
+        <div class="eyebrow text-nav-text-dim!">Periodo lectivo</div>
+        <div class="mt-0.5 font-semibold text-white">{{ p.nombre.replace('-', ' – ') }}</div>
+        <div class="text-xs">{{ momento() }}</div>
+      </div>
+    }
+    @if (auth.usuario(); as u) {
+      <div class="grid gap-1 border-t border-nav-line pt-3">
+        <a routerLink="/mi-cuenta" routerLinkActive="bg-white/10" title="Ver mi cuenta"
+          class="flex items-center gap-3 rounded-sm p-2 hover:bg-white/5">
+          <span class="avatar size-9! bg-primary-600! text-white!" aria-hidden="true">{{ u.nombres[0] }}{{ u.apellidos[0] }}</span>
+          <span class="min-w-0 flex-1">
+            <span class="block truncate text-sm font-semibold text-white">{{ u.nombres }} {{ u.apellidos }}</span>
+            <span class="block text-xs text-nav-text-dim">Mi cuenta</span>
+          </span>
+          <app-icono nombre="siguiente" [tamano]="16" />
+        </a>
+        <button type="button" (click)="auth.salir()"
+          class="flex cursor-pointer items-center gap-3 rounded-sm px-3 py-2.5 text-sm hover:bg-white/5 hover:text-white">
+          <app-icono nombre="salir" [tamano]="20" /> Cerrar sesión
+        </button>
+      </div>
+    }
+  </div>
+</aside>

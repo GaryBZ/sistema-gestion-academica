@@ -67,3 +67,29 @@ export interface Curso extends CursoDatos {
   total_estudiantes: number;
   activo: boolean;
 }
+
+/** Lo que se guarda en la base: solo los días especiales. */
+export type EstadoMarcado = 'LABORABLE' | 'FERIADO' | 'SUSPENSION' | 'EXAMENES';
+/** Estado con el que se pinta un día, marcado o no. */
+export type EstadoDia = EstadoMarcado | 'FIN_DE_SEMANA' | 'NO_LECTIVO';
+
+export interface DiaMarcado {
+  fecha: string;
+  estado: EstadoMarcado;
+  descripcion: string | null;
+}
+
+export interface Calendario {
+  dias: DiaMarcado[];
+  /** Listas de asistencia tomadas por día. */
+  listas: { fecha: string; total: number }[];
+}
+
+export interface MarcaCalendario {
+  periodo_id: number;
+  desde: string;
+  hasta: string;
+  /** NORMAL quita la marca. */
+  estado: EstadoMarcado | 'NORMAL';
+  descripcion: string | null;
+}

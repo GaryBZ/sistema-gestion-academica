@@ -2,7 +2,7 @@ const bcrypt = require('bcrypt');
 const usuarioModel = require('../models/usuario.model');
 const HttpError = require('../utils/http-error');
 const { firmar } = require('../utils/token');
-const { z, cedula } = require('../utils/esquemas');
+const { z, opcional, cedula, correo, titulos } = require('../utils/esquemas');
 
 const RONDAS = 10;
 // Se compara contra esto si la cédula no existe, para que el tiempo de
@@ -20,6 +20,9 @@ const claveSchema = z.object({
     .min(8, 'La nueva contraseña debe tener al menos 8 caracteres')
     .refine((v) => Buffer.byteLength(v) <= 72, 'La nueva contraseña es demasiado larga'),
 });
+
+// Nombres y cédula no: son datos oficiales que solo cambia administración
+const perfilSchema = z.object({ correo, telefono: opcional('Teléfono', 20), titulos });
 
 const publico = ({ password_hash, ...usuario }) => usuario;
 const sesion = (usuario) => ({ token: firmar(usuario), usuario: publico(usuario) });
@@ -51,4 +54,8 @@ function yo(req, res) {
   res.json(publico(req.usuario));
 }
 
-module.exports = { login, cambiarClave, yo };
+async function actualizarPerfil(req, res) {
+  res.json(await usuarioModel.actualizarPerfil(req.usuario.id, perfilSchema.parse(req.body ?? {})));
+}
+
+module.exports = { login, cambiarClave, yo, actualizarPerfil };

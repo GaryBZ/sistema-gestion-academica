@@ -1,17 +1,17 @@
 const bcrypt = require('bcrypt');
 const usuarioModel = require('../models/usuario.model');
 const HttpError = require('../utils/http-error');
-const { z, texto, opcional, cedula, id: idSchema } = require('../utils/esquemas');
+const { z, texto, opcional, cedula, correo, titulos, id: idSchema } = require('../utils/esquemas');
 
 const usuarioSchema = z.object({
   cedula,
   nombres: texto('Nombres', 100),
   apellidos: texto('Apellidos', 100),
-  correo: opcional('Correo', 150).refine((v) => !v || z.email().safeParse(v).success, 'El correo no es válido'),
+  correo,
   telefono: opcional('Teléfono', 20),
   rol: z.enum(['ADMIN', 'DOCENTE'], { error: 'El rol debe ser ADMIN o DOCENTE' }),
   cargo: opcional('Cargo', 60),
-  titulos: z.array(z.object({ nivel: texto('Nivel del título', 50), titulo: texto('Título', 150) })).max(10).default([]),
+  titulos: titulos.default([]),
 });
 const filtroSchema = z.object({ rol: z.enum(['ADMIN', 'DOCENTE']).optional() });
 const estadoSchema = z.object({ activo: z.boolean({ error: 'Indica si está activo' }) });

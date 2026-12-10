@@ -24,8 +24,8 @@
 } @else if (usuarios()) {
   <ul class="card mt-4 divide-y divide-line">
     @for (u of visibles(); track u.id) {
-      <li class="flex flex-wrap items-center gap-x-4 gap-y-2 p-4">
-        <div class="flex min-w-56 flex-1 items-center gap-3" [class.opacity-50]="!u.activo">
+      <li class="grid gap-x-4 gap-y-3 p-4 lg:grid-cols-[minmax(0,1fr)_auto_340px] lg:items-center">
+        <div class="flex min-w-0 items-center gap-3" [class.opacity-50]="!u.activo">
           <span class="avatar" aria-hidden="true">{{ u.nombres[0] }}{{ u.apellidos[0] }}</span>
           <div class="min-w-0">
             <div class="font-semibold">{{ u.apellidos }} {{ u.nombres }}</div>
@@ -40,7 +40,7 @@
           @if (!u.activo) { <span class="chip chip-falta">Inactivo</span> }
           @if (u.activo && u.debe_cambiar_clave) { <span class="chip chip-atraso">Clave inicial</span> }
         </div>
-        <div class="flex gap-1">
+        <div class="flex flex-wrap gap-1">
           <button class="btn btn-secondary btn-sm" type="button" (click)="editando.set(u)">Editar</button>
           @if (u.id !== yo()?.id) {
             <button class="btn btn-ghost btn-sm" type="button" (click)="restablecer(u)">Restablecer clave</button>

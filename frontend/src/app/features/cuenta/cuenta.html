@@ -1,0 +1,42 @@
+<p class="eyebrow">Cuenta</p>
+<h1 class="mt-1 text-2xl">Mi cuenta</h1>
+
+@if (auth.usuario(); as u) {
+  <section class="card mt-5 flex items-center gap-4 p-5">
+    <span class="avatar size-16! text-xl!" aria-hidden="true">{{ u.nombres[0] }}{{ u.apellidos[0] }}</span>
+    <div class="min-w-0">
+      <h2 class="text-xl">{{ u.nombres }} {{ u.apellidos }}</h2>
+      <p class="muted text-sm">{{ u.cargo || (u.rol === 'ADMIN' ? 'Administración' : 'Docente') }}</p>
+    </div>
+  </section>
+
+  <div class="mt-4 grid items-start gap-4 lg:grid-cols-[3fr_2fr]">
+    <section class="card p-5">
+      <h2 class="text-lg">Mi información</h2>
+      <dl class="mt-4 grid gap-3 rounded-md bg-surface-2 p-4 text-sm sm:grid-cols-3">
+        <div><dt class="muted">Cédula</dt><dd class="mono font-semibold">{{ u.cedula }}</dd></div>
+        <div><dt class="muted">Nombres</dt><dd class="font-semibold">{{ u.nombres }}</dd></div>
+        <div><dt class="muted">Apellidos</dt><dd class="font-semibold">{{ u.apellidos }}</dd></div>
+      </dl>
+      @if (u.rol !== 'ADMIN') {
+        <p class="muted mt-2 text-xs">Si hay un error en estos datos, comunícate con Secretaría.</p>
+      }
+      <form class="mt-4 grid gap-4 sm:grid-cols-2" [formGroup]="form" (ngSubmit)="guardar()" novalidate>
+        <label class="field"><span>Correo</span><input class="input" type="email" formControlName="correo" autocomplete="email" /></label>
+        <label class="field"><span>Teléfono</span><input class="input" type="tel" formControlName="telefono" autocomplete="tel" /></label>
+        <app-titulos-form class="sm:col-span-2" [titulos]="form.controls.titulos" />
+        @if (error()) { <p class="aviso-error sm:col-span-2" role="alert">{{ error() }}</p> }
+        <button class="btn btn-primary justify-self-end sm:col-span-2" type="submit" [disabled]="enviando()">Guardar cambios</button>
+      </form>
+    </section>
+
+    <section class="card p-5">
+      <h2 class="mb-4 text-lg">Cambiar contraseña</h2>
+      <app-clave-form />
+    </section>
+  </div>
+
+  <button class="btn btn-secondary mt-4 w-full md:hidden" type="button" (click)="auth.salir()">
+    <app-icono nombre="salir" /> Cerrar sesión
+  </button>
+}

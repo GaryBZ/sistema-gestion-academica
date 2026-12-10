@@ -13,8 +13,12 @@ export const MENU: Record<Rol, OpcionMenu[]> = {
     { texto: 'Inicio', ruta: '/admin', icono: 'inicio' },
     { texto: 'Cursos', ruta: '/admin/cursos', icono: 'cursos' },
     { texto: 'Personal', ruta: '/admin/personal', icono: 'personal' },
-    { texto: 'Periodos', ruta: '/admin/periodos', icono: 'calendario' },
+    { texto: 'Calendario', ruta: '/admin/calendario', icono: 'calendario' },
+    { texto: 'Periodos', ruta: '/admin/periodos', icono: 'periodo' },
   ],
-  DOCENTE: [{ texto: 'Inicio', ruta: '/docente', icono: 'inicio' }],
+  DOCENTE: [
+    { texto: 'Inicio', ruta: '/docente', icono: 'inicio' },
+    { texto: 'Mi cuenta', ruta: '/mi-cuenta', icono: 'cuenta' },
+  ],
   ESTUDIANTE: [],
 };

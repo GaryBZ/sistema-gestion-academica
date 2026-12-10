@@ -105,6 +105,8 @@
   --cal-feriado:   #c62828;
   --cal-suspension:#b45309;
   --cal-examenes:  #6d28d9;
+  --cal-feriado-soft: #fdecec; --cal-suspension-soft: #fdf3e3; --cal-examenes-soft: #f1ebfd;
+  --cal-nolectivo-soft: #f1f3f7;
 
   /* Alertas de tutoría (10 % de faltas) */
   --alert-warn: #b45309;  --alert-warn-soft: #fdf3e3;
@@ -255,6 +257,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
+
+/* Edge dibuja su propio ojo en las contraseñas: se oculta para no duplicarlo */
+input::-ms-reveal { display: none; }
 
 /* Extras */
 .btn:disabled { opacity: .6; cursor: not-allowed; }

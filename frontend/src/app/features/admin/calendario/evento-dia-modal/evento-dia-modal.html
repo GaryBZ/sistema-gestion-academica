@@ -1,0 +1,42 @@
+<app-modal [titulo]="(dia() | date: 'EEEE d \'de\' MMMM')!" [subtitulo]="trimestre()" (cerrar)="cerrar.emit()">
+  <form class="grid gap-4" (ngSubmit)="guardar()" novalidate>
+    <fieldset>
+      <legend class="mb-2 text-sm font-semibold text-ink-700">Estado del día</legend>
+      <div class="grid gap-2 sm:grid-cols-2">
+        @for (o of opciones(); track o.valor) {
+          <label class="flex cursor-pointer items-center gap-3 rounded-md border-[1.5px] border-line p-3 text-sm hover:border-primary-300 has-checked:border-primary-600 has-checked:bg-primary-50 has-focus-visible:ring-3 has-focus-visible:ring-primary-200">
+            <input class="sr-only" type="radio" name="estado" [value]="o.valor" [checked]="estado() === o.valor"
+              (change)="estado.set(o.valor)" />
+            <i class="size-3.5 shrink-0 rounded-sm" [style.background]="o.color"></i>
+            <span>
+              <span class="block font-semibold">{{ o.texto }}</span>
+              <span class="muted block text-xs">{{ o.detalle }}</span>
+            </span>
+          </label>
+        }
+      </div>
+    </fieldset>
+
+    @if (estado() !== 'NORMAL') {
+      <label class="field">
+        <span>Descripción</span>
+        <input class="input" name="descripcion" maxlength="150" [ngModel]="descripcion()"
+          (ngModelChange)="descripcion.set($event)" placeholder="Ej. Lluvias intensas" autocomplete="off" />
+      </label>
+    }
+    <label class="field">
+      <span>Aplicar hasta <em>(opcional; omite fines de semana)</em></span>
+      <input class="input" type="date" name="hasta" [min]="fecha()" [max]="vista().periodo.fecha_fin"
+        [ngModel]="hasta()" (ngModelChange)="hasta.set($event ?? '')" />
+    </label>
+
+    @if (aviso()) {
+      <p class="rounded-md bg-st-atraso-soft px-4 py-3 text-sm text-st-atraso" role="status">{{ aviso() }}</p>
+    }
+    @if (error()) { <p class="aviso-error" role="alert">{{ error() }}</p> }
+    <div class="flex justify-end gap-2">
+      <button class="btn btn-ghost" type="button" (click)="cerrar.emit()">Cancelar</button>
+      <button class="btn btn-primary" type="submit" [disabled]="enviando()">Guardar</button>
+    </div>
+  </form>
+</app-modal>

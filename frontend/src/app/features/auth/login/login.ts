@@ -2,11 +2,12 @@ import { Component, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
+import { CampoClave } from '../../../shared/components/campo-clave/campo-clave';
 import { mensajeError } from '../../../shared/utils/mensaje-error.util';
 
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, CampoClave],
   templateUrl: './login.html',
 })
 export class Login {
@@ -15,7 +16,6 @@ export class Login {
 
   protected readonly error = signal('');
   protected readonly enviando = signal(false);
-  protected readonly verClave = signal(false);
   protected readonly form = inject(NonNullableFormBuilder).group({
     cedula: ['', Validators.required],
     clave: ['', Validators.required],

@@ -3,7 +3,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { Sesion } from '../models';
+import { Sesion, Usuario, UsuarioDatos } from '../models';
 
 const CLAVE = 'sga.sesion';
 
@@ -29,6 +29,14 @@ export class AuthService {
       .pipe(tap((s) => this.guardar(s)));
   }
 
+  refrescar() {
+    return this.http.get<Usuario>(`${this.url}/me`).pipe(tap((u) => this.actualizarUsuario(u)));
+  }
+
+  actualizarPerfil(datos: Pick<UsuarioDatos, 'correo' | 'telefono' | 'titulos'>) {
+    return this.http.put<Usuario>(`${this.url}/me`, datos).pipe(tap((u) => this.actualizarUsuario(u)));
+  }
+
   salir() {
     this.sesion.set(null);
     localStorage.removeItem(CLAVE);
@@ -40,6 +48,11 @@ export class AuthService {
     if (!usuario) return '/login';
     if (usuario.debe_cambiar_clave) return '/cambiar-clave';
     return usuario.rol === 'ADMIN' ? '/admin' : '/docente';
+  }
+
+  private actualizarUsuario(usuario: Usuario) {
+    const token = this.token();
+    if (token) this.guardar({ token, usuario });
   }
 
   private guardar(sesion: Sesion) {

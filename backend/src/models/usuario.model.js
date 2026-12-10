@@ -40,6 +40,15 @@ async function actualizar(id, u) {
   return rows[0];
 }
 
+/** Lo que cada quien puede editar de su propia cuenta. */
+async function actualizarPerfil(id, u) {
+  const { rows } = await db.query(
+    `UPDATE usuarios SET correo = $2, telefono = $3, titulos = $4 WHERE id = $1 RETURNING ${PUBLICO}`,
+    [id, u.correo, u.telefono, JSON.stringify(u.titulos)],
+  );
+  return rows[0];
+}
+
 async function cambiarEstado(id, activo) {
   const { rows } = await db.query(`UPDATE usuarios SET activo = $2 WHERE id = $1 RETURNING ${PUBLICO}`, [id, activo]);
   return rows[0];
@@ -54,4 +63,4 @@ async function cambiarClave(id, passwordHash, debeCambiar) {
   return rows[0];
 }
 
-module.exports = { buscarConClave, listar, crear, actualizar, cambiarEstado, cambiarClave };
+module.exports = { buscarConClave, listar, crear, actualizar, actualizarPerfil, cambiarEstado, cambiarClave };

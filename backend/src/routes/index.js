@@ -1,6 +1,7 @@
 const { Router } = require('express');
 const usuarios = require('../controllers/usuario.controller');
 const periodos = require('../controllers/periodo.controller');
+const calendario = require('../controllers/calendario.controller');
 const cursos = require('../controllers/curso.controller');
 const { verifyToken, exigirClaveCambiada, requireRole } = require('../middlewares/auth.middleware');
 
@@ -13,6 +14,7 @@ router.use('/auth', require('./auth.routes'));
 // --- Cualquier usuario con sesión ---
 router.use(verifyToken, exigirClaveCambiada);
 router.get('/periodos/activo', periodos.activo);
+router.get('/calendario', calendario.obtener);
 
 // --- Solo administración ---
 const admin = requireRole(['ADMIN']);
@@ -32,5 +34,7 @@ router.get('/cursos', admin, cursos.listar);
 router.post('/cursos', admin, cursos.crear);
 router.put('/cursos/:id', admin, cursos.actualizar);
 router.patch('/cursos/:id/estado', admin, cursos.cambiarEstado);
+
+router.put('/calendario', admin, calendario.marcar);
 
 module.exports = router;

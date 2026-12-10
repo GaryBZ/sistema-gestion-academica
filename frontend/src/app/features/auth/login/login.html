@@ -1,6 +1,6 @@
-<div class="grid min-h-dvh lg:grid-cols-2">
-  <section class="hidden flex-col items-center justify-center gap-6 bg-nav-bg p-10 text-center lg:flex">
-    <img src="brand/escudo.webp" alt="" class="w-72" />
+<div class="grid min-h-dvh lg:grid-cols-[1.1fr_1fr]">
+  <section class="hidden flex-col items-center justify-center gap-7 bg-linear-to-br from-primary-950 via-primary-900 to-primary-700 p-10 text-center lg:flex">
+    <img src="brand/escudo.webp" alt="" class="w-72 drop-shadow-2xl" />
     <div>
       <p class="display text-2xl text-white">Colegio de Bachillerato<br />6 de Agosto</p>
       <p class="mt-2 text-nav-text">El Guabo · El Oro</p>
@@ -8,25 +8,18 @@
   </section>
 
   <main class="flex items-center justify-center p-5">
-    <form class="grid w-full max-w-sm gap-5" [formGroup]="form" (ngSubmit)="ingresar()" novalidate>
-      <img src="brand/escudo.webp" alt="Colegio de Bachillerato 6 de Agosto" class="mx-auto w-36 lg:hidden" />
+    <form class="card grid w-full max-w-md gap-5 p-6 sm:p-9" [formGroup]="form" (ngSubmit)="ingresar()" novalidate>
+      <img src="brand/escudo.webp" alt="Colegio de Bachillerato 6 de Agosto" class="mx-auto w-32 lg:hidden" />
       <div class="text-center lg:text-left">
         <h1 class="text-2xl">Bienvenido</h1>
-        <p class="muted mt-1">Sistema de Gestión Académica</p>
+        <p class="muted mt-1">Ingresa al Sistema de Gestión Académica</p>
       </div>
 
       <label class="field">
         <span>Cédula</span>
         <input class="input" formControlName="cedula" autocomplete="username" inputmode="numeric" />
       </label>
-      <label class="field">
-        <span>Contraseña</span>
-        <input class="input" formControlName="clave" autocomplete="current-password"
-          [type]="verClave() ? 'text' : 'password'" />
-      </label>
-      <label class="flex cursor-pointer items-center gap-2 text-sm text-ink-700">
-        <input type="checkbox" [checked]="verClave()" (change)="verClave.set(!verClave())" /> Mostrar contraseña
-      </label>
+      <app-campo-clave [control]="form.controls.clave" />
 
       @if (error()) {
         <p class="aviso-error" role="alert">{{ error() }}</p>
