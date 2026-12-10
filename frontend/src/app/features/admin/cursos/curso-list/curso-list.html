@@ -1,0 +1,62 @@
+<div class="flex flex-wrap items-end justify-between gap-3">
+  <div>
+    <p class="eyebrow">Administración</p>
+    <h1 class="mt-1 text-2xl">Cursos</h1>
+    <p class="muted text-sm">Cursos, paralelos y docente tutor.</p>
+  </div>
+  <div class="flex flex-wrap gap-2">
+    <select #p class="input w-auto!" aria-label="Periodo lectivo" (change)="elegirPeriodo(+p.value)">
+      @for (x of periodos(); track x.id) {
+        <option [value]="x.id" [selected]="x.id === periodoId()">{{ x.nombre }}</option>
+      }
+    </select>
+    <button class="btn btn-primary" type="button" [disabled]="!periodoId()" (click)="editando.set(null)">
+      <app-icono nombre="mas" /> Nuevo
+    </button>
+  </div>
+</div>
+
+@if (error()) {
+  <p class="aviso-error mt-5" role="alert">{{ error() }}</p>
+} @else if (periodos()?.length === 0) {
+  <p class="card mt-5 p-6 text-center">Primero crea un periodo lectivo.</p>
+} @else if (cursos()) {
+  <div class="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    @for (c of cursos(); track c.id) {
+      <article class="card flex flex-col gap-4 p-5" [class.opacity-60]="!c.activo">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <h2 class="text-xl">{{ c.grado }} {{ c.paralelo }}</h2>
+            <p class="muted text-sm">{{ descripcion(c) }}</p>
+          </div>
+          @if (!c.activo) { <span class="chip chip-falta">Inactivo</span> }
+        </div>
+        <dl class="grid flex-1 content-start gap-1 text-sm">
+          <div class="flex justify-between gap-3">
+            <dt class="muted">Tutor</dt>
+            <dd class="text-right font-medium">{{ c.tutor || 'Sin asignar' }}</dd>
+          </div>
+          <div class="flex justify-between gap-3">
+            <dt class="muted">Estudiantes</dt>
+            <dd class="mono font-medium">{{ c.total_estudiantes }}</dd>
+          </div>
+        </dl>
+        <div class="flex gap-1">
+          <button class="btn btn-secondary btn-sm" type="button" (click)="editando.set(c)">Editar</button>
+          <button class="btn btn-ghost btn-sm" type="button" (click)="cambiarEstado(c)">
+            {{ c.activo ? 'Desactivar' : 'Activar' }}
+          </button>
+        </div>
+      </article>
+    } @empty {
+      <p class="card muted p-6 text-center sm:col-span-2 lg:col-span-3">Aún no hay cursos en este periodo.</p>
+    }
+  </div>
+} @else {
+  <p class="muted mt-5">Cargando…</p>
+}
+
+@if (editando() !== undefined) {
+  <app-curso-form [curso]="editando() ?? null" [periodoId]="periodoId()!" (guardado)="guardado()"
+    (cerrar)="editando.set(undefined)" />
+}

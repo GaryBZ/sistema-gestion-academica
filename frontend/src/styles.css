@@ -1,1 +1,270 @@
-/* You can add global styles to this file, and also import other style files */
+/* =====================================================================
+   SGA 6 de Agosto — styles.css global
+   Identidad: académica · moderna · minimalista · tema claro · azul
+   ---------------------------------------------------------------------
+   Los tokens van fuera de capas; la base y los componentes, dentro de
+   @layer, para que las utilidades de Tailwind puedan sobrescribirlos.
+   ===================================================================== */
+
+@import "tailwindcss";
+
+/* Expone los tokens como utilidades: bg-primary-600, text-ink-500, border-line... */
+@theme inline {
+  --color-primary-50: var(--primary-50);
+  --color-primary-100: var(--primary-100);
+  --color-primary-200: var(--primary-200);
+  --color-primary-300: var(--primary-300);
+  --color-primary-400: var(--primary-400);
+  --color-primary-500: var(--primary-500);
+  --color-primary-600: var(--primary-600);
+  --color-primary-700: var(--primary-700);
+  --color-primary-800: var(--primary-800);
+  --color-primary-900: var(--primary-900);
+  --color-primary-950: var(--primary-950);
+  --color-accent-100: var(--accent-100);
+  --color-accent-500: var(--accent-500);
+  --color-accent-700: var(--accent-700);
+  --color-ink-900: var(--ink-900);
+  --color-ink-700: var(--ink-700);
+  --color-ink-500: var(--ink-500);
+  --color-ink-400: var(--ink-400);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-st-presente: var(--st-presente);
+  --color-st-presente-soft: var(--st-presente-soft);
+  --color-st-falta: var(--st-falta);
+  --color-st-falta-soft: var(--st-falta-soft);
+  --color-st-atraso: var(--st-atraso);
+  --color-st-atraso-soft: var(--st-atraso-soft);
+  --color-st-fuga: var(--st-fuga);
+  --color-st-fuga-soft: var(--st-fuga-soft);
+  --color-st-justif: var(--st-justif);
+  --color-st-justif-soft: var(--st-justif-soft);
+  --color-nav-bg: var(--nav-bg);
+  --color-nav-text: var(--nav-text);
+  --color-nav-text-dim: var(--nav-text-dim);
+  --color-nav-line: var(--nav-line);
+  --font-display: var(--font-display);
+}
+
+/* ---------------------------------------------------------------------
+   1. TOKENS
+   --------------------------------------------------------------------- */
+:root {
+  color-scheme: light;
+
+  /* Azul institucional (principal = 600) */
+  --primary-50:  #eff4ff;
+  --primary-100: #dce6fd;
+  --primary-200: #c0d2fb;
+  --primary-300: #94b3f7;
+  --primary-400: #6189f1;
+  --primary-500: #3d66e8;
+  --primary-600: #2849d4;   /* principal */
+  --primary-700: #2139b3;
+  --primary-800: #203291;
+  --primary-900: #1f2e72;
+  --primary-950: #141c45;   /* azul noche: sidebar, títulos fuertes */
+
+  /* Acento institucional (dorado sobrio, uso muy puntual: escudo, distinciones) */
+  --accent-100: #f6ecd6;
+  --accent-500: #b8892f;
+  --accent-700: #87611d;
+
+  /* Neutros fríos (tinta y superficies) */
+  --ink-900: #141a26;   /* texto principal */
+  --ink-700: #364152;   /* texto secundario */
+  --ink-500: #677285;   /* texto terciario / labels */
+  --ink-400: #98a2b3;   /* placeholders, iconos inactivos */
+  --line:        #e3e8ef;   /* bordes */
+  --line-strong: #cdd5df;
+  --surface:   #ffffff;     /* tarjetas */
+  --surface-2: #f6f8fb;     /* fondo de la app */
+  --surface-3: #eef2f7;     /* zonas hundidas, hovers */
+
+  /* Estados de asistencia (texto / fondo suave) */
+  --st-presente: #15803d;     --st-presente-soft: #e8f6ec;
+  --st-falta:    #c62828;     --st-falta-soft:    #fdecec;
+  --st-atraso:   #b45309;     --st-atraso-soft:   #fdf3e3;
+  --st-fuga:     #6d28d9;     --st-fuga-soft:     #f1ebfd;
+  --st-justif:   #0e7490;     --st-justif-soft:   #e3f4f8;
+
+  /* Navegación institucional (sidebar / topbar móvil en azul) */
+  --nav-bg:        var(--primary-950);
+  --nav-bg-2:      var(--primary-900);
+  --nav-text:      #c9d4f5;
+  --nav-text-dim:  #8d9bc9;
+  --nav-active-bg: rgba(255, 255, 255, .10);
+  --nav-line:      rgba(255, 255, 255, .08);
+
+  /* Calendario académico */
+  --cal-laborable: var(--primary-600);
+  --cal-feriado:   #c62828;
+  --cal-suspension:#b45309;
+  --cal-examenes:  #6d28d9;
+
+  /* Alertas de tutoría (10 % de faltas) */
+  --alert-warn: #b45309;  --alert-warn-soft: #fdf3e3;
+  --alert-risk: #c62828;  --alert-risk-soft: #fdecec;
+
+  /* Tipografía */
+  --font-sans:  "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Sora", "Plus Jakarta Sans", system-ui, sans-serif;  /* títulos */
+  --text-xs: .75rem; --text-sm: .875rem; --text-base: .9375rem;
+  --text-lg: 1.125rem; --text-xl: 1.375rem; --text-2xl: 1.75rem;
+
+  /* Forma y profundidad (flat: sombras mínimas) */
+  --radius-sm: 8px; --radius: 12px; --radius-lg: 16px; --radius-full: 999px;
+  --shadow-xs: 0 1px 2px rgba(20, 26, 38, .05);
+  --shadow-sm: 0 1px 3px rgba(20, 26, 38, .06), 0 1px 2px rgba(20, 26, 38, .04);
+  --shadow-lg: 0 12px 32px -8px rgba(20, 28, 69, .18);
+  --ring: 0 0 0 3px rgba(40, 73, 212, .22);
+
+  --ease: cubic-bezier(.2, .7, .2, 1);
+}
+
+@layer base {
+/* ---------------------------------------------------------------------
+   2. BASE
+   --------------------------------------------------------------------- */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  line-height: 1.5;
+  color: var(--ink-900);
+  background: var(--surface-2);
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3 { margin: 0; line-height: 1.2; color: var(--ink-900); }
+h1, h2, h3, .display { font-family: var(--font-display); font-weight: 600; letter-spacing: -.02em; }
+p { margin: 0; }
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: none; box-shadow: var(--ring); }
+::selection { background: var(--primary-100); }
+
+.eyebrow {
+  font-size: var(--text-xs); font-weight: 600; letter-spacing: .08em;
+  text-transform: uppercase; color: var(--ink-500);
+}
+.muted { color: var(--ink-500); }
+.mono { font-variant-numeric: tabular-nums; }
+
+}
+
+@layer components {
+/* ---------------------------------------------------------------------
+   3. COMPONENTES
+   --------------------------------------------------------------------- */
+
+/* Tarjeta (bento) */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xs);
+}
+
+/* Botones */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+  height: 40px; padding: 0 1rem;
+  border: 1px solid transparent; border-radius: var(--radius);
+  font-size: var(--text-sm); font-weight: 600; cursor: pointer;
+  transition: background .15s var(--ease), border-color .15s var(--ease), transform .1s;
+  white-space: nowrap;
+}
+.btn:active { transform: translateY(1px); }
+.btn-primary { background: var(--primary-600); color: #fff; }
+.btn-primary:hover { background: var(--primary-700); }
+.btn-secondary { background: var(--surface); color: var(--ink-900); border-color: var(--line-strong); }
+.btn-secondary:hover { background: var(--surface-3); }
+.btn-ghost { background: transparent; color: var(--ink-700); }
+.btn-ghost:hover { background: var(--surface-3); }
+.btn-lg { height: 48px; padding: 0 1.4rem; font-size: var(--text-base); }
+
+/* Inputs */
+.input {
+  width: 100%; height: 40px; padding: 0 .85rem;
+  background: var(--surface); border: 1px solid var(--line-strong);
+  border-radius: var(--radius); font-size: var(--text-sm);
+  transition: border-color .15s, box-shadow .15s;
+}
+.input::placeholder { color: var(--ink-400); }
+.input:focus { border-color: var(--primary-500); box-shadow: var(--ring); outline: none; }
+
+/* Chips / badges */
+.chip {
+  display: inline-flex; align-items: center; gap: .4rem;
+  height: 26px; padding: 0 .65rem; border-radius: var(--radius-full);
+  font-size: var(--text-xs); font-weight: 600;
+  background: var(--surface-3); color: var(--ink-700);
+}
+.chip .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.chip-primary  { background: var(--primary-50);       color: var(--primary-700); }
+.chip-presente { background: var(--st-presente-soft); color: var(--st-presente); }
+.chip-falta    { background: var(--st-falta-soft);    color: var(--st-falta); }
+.chip-atraso   { background: var(--st-atraso-soft);   color: var(--st-atraso); }
+.chip-fuga     { background: var(--st-fuga-soft);     color: var(--st-fuga); }
+.chip-justif   { background: var(--st-justif-soft);   color: var(--st-justif); }
+
+/* Avatar */
+.avatar {
+  flex: none; display: grid; place-items: center;
+  width: 40px; height: 40px; border-radius: 50%;
+  background: var(--primary-50); color: var(--primary-700);
+  font-size: var(--text-sm); font-weight: 700; overflow: hidden;
+}
+.avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+/* Selector de estado de asistencia (P F A Fg J) */
+.att-group {
+  display: inline-flex; gap: 4px; padding: 4px;
+  background: var(--surface-3); border-radius: var(--radius);
+}
+.att-btn {
+  min-width: 40px; height: 36px; padding: 0 .5rem;
+  border: 0; border-radius: var(--radius-sm); background: transparent;
+  font-size: var(--text-sm); font-weight: 700; color: var(--ink-500);
+  cursor: pointer; transition: background .15s var(--ease), color .15s;
+}
+.att-btn:hover { background: var(--surface); color: var(--ink-900); }
+.att-btn[aria-pressed="true"][data-st="P"]  { background: var(--st-presente); color: #fff; }
+.att-btn[aria-pressed="true"][data-st="F"]  { background: var(--st-falta);    color: #fff; }
+.att-btn[aria-pressed="true"][data-st="A"]  { background: var(--st-atraso);   color: #fff; }
+.att-btn[aria-pressed="true"][data-st="Fg"] { background: var(--st-fuga);     color: #fff; }
+.att-btn[aria-pressed="true"][data-st="J"]  { background: var(--st-justif);   color: #fff; }
+
+/* Toast */
+.toast {
+  position: fixed; left: 50%; bottom: 24px; z-index: 50;
+  transform: translate(-50%, 20px); opacity: 0; pointer-events: none;
+  display: flex; align-items: center; gap: .6rem;
+  padding: .8rem 1.1rem; border-radius: var(--radius);
+  background: var(--primary-950); color: #fff; font-size: var(--text-sm); font-weight: 500;
+  box-shadow: var(--shadow-lg);
+  transition: opacity .25s var(--ease), transform .25s var(--ease);
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
+
+/* Extras */
+.btn:disabled { opacity: .6; cursor: not-allowed; }
+.btn-sm { height: 34px; padding: 0 .75rem; font-size: var(--text-xs); }
+.field { display: grid; gap: .35rem; align-content: start; }
+.field > span { font-size: var(--text-sm); font-weight: 600; color: var(--ink-700); }
+.field em { font-style: normal; font-weight: 400; color: var(--ink-500); }
+textarea.input { height: auto; padding-block: .6rem; }
+.aviso-error {
+  padding: .7rem .9rem; border-radius: var(--radius);
+  background: var(--st-falta-soft); color: var(--st-falta); font-size: var(--text-sm); font-weight: 500;
+}
+}

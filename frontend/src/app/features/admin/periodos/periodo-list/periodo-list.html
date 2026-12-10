@@ -1,0 +1,47 @@
+<div class="flex flex-wrap items-end justify-between gap-3">
+  <div>
+    <p class="eyebrow">Administración</p>
+    <h1 class="mt-1 text-2xl">Periodos lectivos</h1>
+    <p class="muted text-sm">Cada año lectivo con sus tres trimestres.</p>
+  </div>
+  <button class="btn btn-primary" type="button" (click)="editando.set(null)"><app-icono nombre="mas" /> Nuevo</button>
+</div>
+
+@if (error()) {
+  <p class="aviso-error mt-5" role="alert">{{ error() }}</p>
+} @else if (periodos()) {
+  <div class="mt-5 grid gap-3">
+    @for (p of periodos(); track p.id) {
+      <article class="card p-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <h2 class="text-xl">{{ p.nombre }}</h2>
+            <span class="chip" [class.chip-presente]="p.estado === 'ACTIVO'">{{ estados[p.estado] }}</span>
+          </div>
+          <div class="flex gap-1">
+            <button class="btn btn-secondary btn-sm" type="button" (click)="editando.set(p)">Editar</button>
+            @if (p.estado !== 'ACTIVO') {
+              <button class="btn btn-ghost btn-sm" type="button" (click)="activar(p)">Activar</button>
+            }
+          </div>
+        </div>
+        <dl class="mt-4 grid gap-2 text-sm sm:grid-cols-3">
+          @for (t of p.trimestres; track t.numero) {
+            <div class="rounded-md bg-surface-2 p-3">
+              <dt class="font-semibold">Trimestre {{ t.numero }}</dt>
+              <dd class="muted">{{ t.fecha_inicio | date: 'dd/MM/yyyy' }} – {{ t.fecha_fin | date: 'dd/MM/yyyy' }}</dd>
+            </div>
+          }
+        </dl>
+      </article>
+    } @empty {
+      <p class="card muted p-6 text-center">Aún no hay periodos lectivos.</p>
+    }
+  </div>
+} @else {
+  <p class="muted mt-5">Cargando…</p>
+}
+
+@if (editando() !== undefined) {
+  <app-periodo-form [periodo]="editando() ?? null" (guardado)="guardado()" (cerrar)="editando.set(undefined)" />
+}

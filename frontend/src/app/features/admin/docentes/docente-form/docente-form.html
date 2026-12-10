@@ -1,0 +1,47 @@
+<app-modal [titulo]="usuario() ? 'Editar personal' : 'Nuevo personal'" (cerrar)="cerrar.emit()">
+  <form class="grid gap-4 sm:grid-cols-2" [formGroup]="form" (ngSubmit)="guardar()" novalidate>
+    <label class="field"><span>Nombres</span><input class="input" formControlName="nombres" /></label>
+    <label class="field"><span>Apellidos</span><input class="input" formControlName="apellidos" /></label>
+    <label class="field">
+      <span>Cédula @if (!usuario()) { <em>(será su clave inicial)</em> }</span>
+      <input class="input" formControlName="cedula" inputmode="numeric" autocomplete="off" />
+    </label>
+    <label class="field">
+      <span>Rol</span>
+      <select class="input" formControlName="rol">
+        <option value="DOCENTE">Docente</option>
+        <option value="ADMIN">Administrativo</option>
+      </select>
+    </label>
+    <label class="field"><span>Correo <em>(opcional)</em></span><input class="input" type="email" formControlName="correo" /></label>
+    <label class="field"><span>Teléfono <em>(opcional)</em></span><input class="input" type="tel" formControlName="telefono" /></label>
+    <label class="field sm:col-span-2">
+      <span>Cargo <em>(opcional)</em></span>
+      <input class="input" formControlName="cargo" placeholder="Ej. Inspección General" />
+    </label>
+
+    <fieldset class="grid gap-2 sm:col-span-2" formArrayName="titulos">
+      <legend class="mb-2 text-sm font-semibold text-ink-700">Títulos académicos</legend>
+      @for (t of titulos.controls; track t) {
+        <div class="flex flex-wrap gap-2 sm:flex-nowrap" [formGroupName]="$index">
+          <select class="input sm:w-48!" formControlName="nivel" aria-label="Nivel">
+            @for (n of niveles; track n) { <option>{{ n }}</option> }
+          </select>
+          <input class="input min-w-0 flex-1" formControlName="titulo" aria-label="Título" placeholder="Ej. Licenciado en Educación" />
+          <button class="btn btn-ghost" type="button" aria-label="Quitar título" (click)="titulos.removeAt($index)">
+            <app-icono nombre="cerrar" />
+          </button>
+        </div>
+      }
+      <button class="btn btn-secondary btn-sm justify-self-start" type="button" (click)="agregarTitulo()">
+        <app-icono nombre="mas" [tamano]="16" /> Agregar título
+      </button>
+    </fieldset>
+
+    @if (error()) { <p class="aviso-error sm:col-span-2" role="alert">{{ error() }}</p> }
+    <div class="flex justify-end gap-2 sm:col-span-2">
+      <button class="btn btn-ghost" type="button" (click)="cerrar.emit()">Cancelar</button>
+      <button class="btn btn-primary" type="submit" [disabled]="enviando()">Guardar</button>
+    </div>
+  </form>
+</app-modal>

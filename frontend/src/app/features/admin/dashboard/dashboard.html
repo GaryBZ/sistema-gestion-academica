@@ -1,0 +1,41 @@
+<p class="eyebrow">Administración</p>
+<h1 class="mt-1 text-2xl">Hola, {{ auth.usuario()?.nombres }}</h1>
+
+@if (error()) {
+  <p class="aviso-error mt-5" role="alert">{{ error() }}</p>
+} @else if (datos(); as d) {
+  <section class="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+    @for (r of resumen(); track r.texto) {
+      <a class="card p-4 hover:border-primary-300" [routerLink]="r.ruta">
+        <span class="muted text-sm">{{ r.texto }}</span>
+        <strong class="display mono mt-1 block text-2xl">{{ r.valor }}</strong>
+      </a>
+    }
+  </section>
+
+  @if (d.periodo; as p) {
+    <section class="card mt-4 p-5">
+      <h2 class="text-lg">Periodo {{ p.nombre }}</h2>
+      <div class="mt-4 grid gap-3 sm:grid-cols-3">
+        @for (t of p.trimestres; track t.numero) {
+          @let estado = estadoTrimestre(t.fecha_inicio, t.fecha_fin);
+          <div class="rounded-md border p-4" [class]="estado === 'En curso' ? 'border-primary-400' : 'border-line'">
+            <div class="flex items-center justify-between gap-2">
+              <strong class="text-sm">Trimestre {{ t.numero }}</strong>
+              <span class="chip" [class.chip-primary]="estado === 'En curso'">{{ estado }}</span>
+            </div>
+            <p class="muted mt-2 text-sm">
+              {{ t.fecha_inicio | date: 'dd/MM/yyyy' }} – {{ t.fecha_fin | date: 'dd/MM/yyyy' }}
+            </p>
+          </div>
+        }
+      </div>
+    </section>
+  } @else {
+    <section class="card mt-4 p-5">
+      No hay un periodo activo. <a class="font-semibold text-primary-600" routerLink="/admin/periodos">Configurar periodos</a>
+    </section>
+  }
+} @else {
+  <p class="muted mt-5">Cargando…</p>
+}

@@ -1,0 +1,63 @@
+<div class="flex flex-wrap items-end justify-between gap-3">
+  <div>
+    <p class="eyebrow">Administración</p>
+    <h1 class="mt-1 text-2xl">Personal</h1>
+    <p class="muted text-sm">Docentes y administrativos con acceso al sistema.</p>
+  </div>
+  <button class="btn btn-primary" type="button" (click)="editando.set(null)">
+    <app-icono nombre="mas" /> Nuevo
+  </button>
+</div>
+
+<div class="mt-5 flex flex-wrap gap-2">
+  <input #q class="input min-w-48 flex-1" type="search" placeholder="Buscar por nombre o cédula"
+    aria-label="Buscar" (input)="busqueda.set(q.value)" />
+  <select #r class="input w-auto!" aria-label="Filtrar por rol" (change)="rol.set(r.value)">
+    <option value="">Todos</option>
+    <option value="DOCENTE">Docentes</option>
+    <option value="ADMIN">Administrativos</option>
+  </select>
+</div>
+
+@if (error()) {
+  <p class="aviso-error mt-4" role="alert">{{ error() }}</p>
+} @else if (usuarios()) {
+  <ul class="card mt-4 divide-y divide-line">
+    @for (u of visibles(); track u.id) {
+      <li class="flex flex-wrap items-center gap-x-4 gap-y-2 p-4">
+        <div class="flex min-w-56 flex-1 items-center gap-3" [class.opacity-50]="!u.activo">
+          <span class="avatar" aria-hidden="true">{{ u.nombres[0] }}{{ u.apellidos[0] }}</span>
+          <div class="min-w-0">
+            <div class="font-semibold">{{ u.apellidos }} {{ u.nombres }}</div>
+            <div class="muted text-sm">
+              <span class="mono">{{ u.cedula }}</span>
+              @if (u.cargo) { · {{ u.cargo }} }
+            </div>
+          </div>
+        </div>
+        <div class="flex gap-1.5">
+          <span class="chip" [class.chip-primary]="u.rol === 'ADMIN'">{{ u.rol === 'ADMIN' ? 'Admin' : 'Docente' }}</span>
+          @if (!u.activo) { <span class="chip chip-falta">Inactivo</span> }
+          @if (u.activo && u.debe_cambiar_clave) { <span class="chip chip-atraso">Clave inicial</span> }
+        </div>
+        <div class="flex gap-1">
+          <button class="btn btn-secondary btn-sm" type="button" (click)="editando.set(u)">Editar</button>
+          @if (u.id !== yo()?.id) {
+            <button class="btn btn-ghost btn-sm" type="button" (click)="restablecer(u)">Restablecer clave</button>
+            <button class="btn btn-ghost btn-sm" type="button" (click)="cambiarEstado(u)">
+              {{ u.activo ? 'Desactivar' : 'Activar' }}
+            </button>
+          }
+        </div>
+      </li>
+    } @empty {
+      <li class="muted p-6 text-center">No se encontró personal.</li>
+    }
+  </ul>
+} @else {
+  <p class="muted mt-4">Cargando…</p>
+}
+
+@if (editando() !== undefined) {
+  <app-docente-form [usuario]="editando() ?? null" (guardado)="guardado()" (cerrar)="editando.set(undefined)" />
+}

@@ -1,0 +1,46 @@
+<app-modal [titulo]="curso() ? 'Editar curso' : 'Nuevo curso'" (cerrar)="cerrar.emit()">
+  <form class="grid gap-4 sm:grid-cols-2" [formGroup]="form" (ngSubmit)="guardar()" novalidate>
+    <label class="field">
+      <span>Nivel</span>
+      <select class="input" formControlName="nivel">
+        <option value="EGB">EGB Superior</option>
+        <option value="BGU">Bachillerato</option>
+      </select>
+    </label>
+    <label class="field">
+      <span>Grado</span>
+      <select class="input" formControlName="grado">
+        @for (g of oferta().grados; track g) { <option [value]="g">{{ g }}</option> }
+      </select>
+    </label>
+    <label class="field">
+      <span>Especialidad</span>
+      <select class="input" formControlName="especialidad">
+        @for (e of oferta().especialidades; track e) { <option [value]="e">{{ nombreEspecialidad[e] }}</option> }
+      </select>
+    </label>
+    <label class="field">
+      <span>Paralelo</span>
+      <input class="input uppercase" formControlName="paralelo" maxlength="2" />
+    </label>
+    @if (form.controls.especialidad.value === 'TECNICO') {
+      <label class="field sm:col-span-2">
+        <span>Figura profesional</span>
+        <input class="input" formControlName="figura_profesional" placeholder="Ej. Informática" />
+      </label>
+    }
+    <label class="field sm:col-span-2">
+      <span>Docente tutor <em>(opcional)</em></span>
+      <select class="input" formControlName="tutor_id">
+        <option [ngValue]="null">Sin asignar</option>
+        @for (t of tutores(); track t.id) { <option [ngValue]="t.id">{{ t.apellidos }} {{ t.nombres }}</option> }
+      </select>
+    </label>
+
+    @if (error()) { <p class="aviso-error sm:col-span-2" role="alert">{{ error() }}</p> }
+    <div class="flex justify-end gap-2 sm:col-span-2">
+      <button class="btn btn-ghost" type="button" (click)="cerrar.emit()">Cancelar</button>
+      <button class="btn btn-primary" type="submit" [disabled]="enviando()">Guardar</button>
+    </div>
+  </form>
+</app-modal>

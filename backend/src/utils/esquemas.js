@@ -1,0 +1,20 @@
+// Piezas de validación reutilizables (Zod)
+const { z } = require('zod');
+
+const texto = (campo, max) =>
+  z.string({ error: `${campo} es obligatorio` }).trim().min(1, `${campo} es obligatorio`)
+    .max(max, `${campo}: máximo ${max} caracteres`);
+
+/** Texto opcional: '' y undefined se guardan como NULL. */
+const opcional = (campo, max) =>
+  z.string().trim().max(max, `${campo}: máximo ${max} caracteres`).nullish().transform((v) => v || null);
+
+const cedula = z.string({ error: 'La cédula es obligatoria' }).trim().toUpperCase()
+  .regex(/^[0-9A-Z]{5,20}$/, 'La cédula solo admite números y letras (5 a 20)');
+
+const fecha = z.iso.date({ error: 'Fecha inválida (AAAA-MM-DD)' });
+
+const id = z.coerce.number({ error: 'Identificador inválido' }).int('Identificador inválido')
+  .positive('Identificador inválido').max(2147483647, 'Identificador inválido');
+
+module.exports = { z, texto, opcional, cedula, fecha, id };
