@@ -62,6 +62,7 @@ router.patch('/cursos/:id/estado', admin, cursos.cambiarEstado);
 
 router.put('/horas', admin, horarios.guardarHoras);
 router.post('/horarios', admin, horarios.asignar);
+router.post('/horarios/importar', admin, horarios.importar);
 router.delete('/horarios/:id', admin, horarios.quitar);
 
 router.get('/asignaturas', admin, asignaciones.asignaturas);

@@ -5,6 +5,7 @@ import { Conteos, FichaEstudiante } from '../../../core/models';
 import { aFecha, hoy, nombreTrimestre } from '../fecha.util';
 import { Suceso } from '../novedad.util';
 import { Cuadro, mesDe, nombreCurso, sumarCeldas } from './cuadro.util';
+import { imagenPng } from './imagen.util';
 
 export interface TablaReporte {
   titulo: string;
@@ -40,7 +41,7 @@ class Documento {
 
   static async crear(horizontal: boolean): Promise<Documento> {
     // Se descargan solo al generar un reporte: son librerías pesadas
-    const [{ jsPDF }, { autoTable }, logo] = await Promise.all([import('jspdf'), import('jspdf-autotable'), cargarLogo()]);
+    const [{ jsPDF }, { autoTable }, logo] = await Promise.all([import('jspdf'), import('jspdf-autotable'), imagenPng('brand/isotipo.webp', 160, 200)]);
     return new Documento(new jsPDF({ orientation: horizontal ? 'landscape' : 'portrait', format: 'a4' }), autoTable, logo);
   }
 
@@ -104,21 +105,6 @@ class Documento {
       this.texto(`Página ${p} de ${paginas}`, this.ancho - MARGEN, this.alto - 6, { tam: 7.5, color: GRIS, align: 'right' });
     }
     this.pdf.save(`${archivo}.pdf`);
-  }
-}
-
-async function cargarLogo(): Promise<string | null> {
-  try {
-    const img = new Image();
-    img.src = 'brand/isotipo.webp';
-    await img.decode();
-    const lienzo = document.createElement('canvas');
-    lienzo.width = 160;
-    lienzo.height = 200;
-    lienzo.getContext('2d')!.drawImage(img, 0, 0, 160, 200);
-    return lienzo.toDataURL('image/png');
-  } catch {
-    return null; // sin internet y sin caché: el reporte sale sin escudo
   }
 }
 

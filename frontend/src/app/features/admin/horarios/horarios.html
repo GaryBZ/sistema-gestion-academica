@@ -5,9 +5,17 @@
     <p class="muted text-sm">El horario vale para todo el año lectivo.</p>
   </div>
   @if (cursos()) {
-    <button class="btn btn-secondary" type="button" (click)="editandoHoras.set(true)">
-      <app-icono nombre="periodo" /> Horas de clase
-    </button>
+    <div class="flex flex-wrap gap-2">
+      <button class="btn btn-secondary" type="button" (click)="editandoHoras.set(true)">
+        <app-icono nombre="periodo" /> Horas de clase
+      </button>
+      <button class="btn btn-secondary" type="button" (click)="subiendo.set(true)">
+        <app-icono nombre="subir" /> Subir Excel
+      </button>
+      <button class="btn btn-primary" type="button" (click)="imprimiendo.set(true)">
+        <app-icono nombre="bajar" /> Control docente
+      </button>
+    </div>
   }
 </div>
 
@@ -56,6 +64,13 @@
 @if (casilla(); as x) {
   <app-clase-modal [curso]="curso()!" [casilla]="x" [horas]="horasCurso()" [clases]="clases()" [docentes]="docentes()"
     [asignaturas]="asignaturas()" (nuevaMateria)="asignaturas.set($event)" (guardado)="recargar($event)" (cerrar)="casilla.set(null)" />
+}
+@if (imprimiendo()) {
+  <app-control-modal [cursos]="cursos()!" [cursoInicial]="porCurso() ? cursoId() : 0" [horas]="horas()" [clases]="clases()" (cerrar)="imprimiendo.set(false)" />
+}
+@if (subiendo()) {
+  <app-subir-horario-modal [cursos]="cursos()!" [docentes]="docentes()" [asignaturas]="asignaturas()" [horas]="horas()"
+    (guardado)="recargar($event)" (cerrar)="subiendo.set(false)" />
 }
 @if (editandoHoras()) {
   <app-horas-modal [horas]="horas()" (guardado)="recargar('Horas de clase guardadas')" (cerrar)="editandoHoras.set(false)" />

@@ -29,6 +29,9 @@ export const MESES = ['ENERO', 'FEBRERO', 'MARZO', 'ABRIL', 'MAYO', 'JUNIO', 'JU
 export const mesDe = (fecha: string) => MESES[Number(fecha.slice(5, 7)) - 1];
 
 const GRADOS: Record<string, string> = { '8vo': 'OCTAVO', '9no': 'NOVENO', '10mo': 'DECIMO', '1ro': 'PRIMERO', '2do': 'SEGUNDO', '3ro': 'TERCERO' };
+/** "DÉCIMO", o "PRIMERO INFORMÁTICA" en bachillerato. */
+export const gradoEnLetras = (c: Curso) =>
+  [c.grado === '10mo' ? 'DÉCIMO' : GRADOS[c.grado] ?? c.grado.toUpperCase(), c.figura_profesional?.toUpperCase()].filter(Boolean).join(' ');
 export const nombreCurso = (c: Curso) =>
   [GRADOS[c.grado] ?? c.grado, c.paralelo, c.figura_profesional?.toUpperCase()].filter(Boolean).join(' ');
 

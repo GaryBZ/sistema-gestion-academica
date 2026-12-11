@@ -16,7 +16,8 @@ async function listar(docenteId = null) {
     `SELECT h.id, h.curso_id, concat_ws(' ', c.grado, c.paralelo, c.figura_profesional) AS curso, c.nivel,
             h.dia_semana, h.hora, to_char(hp.hora_inicio, 'HH24:MI') AS hora_inicio,
             to_char(hp.hora_fin, 'HH24:MI') AS hora_fin,
-            a.asignatura_id, s.nombre AS asignatura, h.docente_id, u.apellidos || ' ' || u.nombres AS docente
+            a.asignatura_id, s.nombre AS asignatura, h.docente_id, u.apellidos || ' ' || u.nombres AS docente,
+            u.nombres AS docente_nombres, u.apellidos AS docente_apellidos
      FROM horarios h
      JOIN periodos_lectivos p ON p.id = h.periodo_id AND p.estado = 'ACTIVO'
      JOIN cursos c ON c.id = h.curso_id AND c.activo
@@ -81,6 +82,44 @@ function asignar({ curso_id, dia_semana, horas: numeros, asignatura_id, docente_
   });
 }
 
+/**
+ * Carga muchas clases a la vez (desde Excel). Reemplaza solo las horas que
+ * vienen en la lista y crea las materias que falten.
+ */
+function importar(clases) {
+  const json = JSON.stringify(clases);
+  const LISTA = `jsonb_to_recordset($1::jsonb)
+    AS x(curso_id int, dia_semana int, hora int, asignatura text, docente_id int)`;
+  return db.transaccion(async (c) => {
+    await bloquear(c);
+    const { rows: [{ validas }] } = await c.query(
+      `SELECT count(*) AS validas FROM ${LISTA}
+       JOIN cursos cu ON cu.id = x.curso_id AND cu.activo
+       JOIN periodos_lectivos p ON p.id = cu.periodo_id AND p.estado = 'ACTIVO'
+       JOIN horas_pedagogicas h ON h.nivel = cu.nivel AND h.numero = x.hora
+       JOIN usuarios u ON u.id = x.docente_id AND u.rol = 'DOCENTE' AND u.activo`, [json]);
+    if (validas !== clases.length) {
+      throw new HttpError(400, 'Hay clases con un curso, una hora o un docente que no existe');
+    }
+    await c.query(
+      `INSERT INTO asignaturas (nombre) SELECT DISTINCT asignatura FROM ${LISTA} ON CONFLICT (nombre) DO NOTHING`, [json]);
+    await c.query(
+      `DELETE FROM horarios h USING ${LISTA}
+       WHERE h.curso_id = x.curso_id AND h.dia_semana = x.dia_semana AND h.hora = x.hora`, [json]);
+    await c.query(
+      `INSERT INTO asignaciones (periodo_id, curso_id, asignatura_id, docente_id)
+       SELECT DISTINCT ON (cu.id, s.id) cu.periodo_id, cu.id, s.id, x.docente_id
+       FROM ${LISTA} JOIN cursos cu ON cu.id = x.curso_id JOIN asignaturas s ON s.nombre = x.asignatura
+       ON CONFLICT (curso_id, asignatura_id) DO UPDATE SET docente_id = EXCLUDED.docente_id`, [json]);
+    await c.query(
+      `INSERT INTO horarios (asignacion_id, periodo_id, curso_id, docente_id, dia_semana, hora)
+       SELECT a.id, a.periodo_id, a.curso_id, a.docente_id, x.dia_semana, x.hora
+       FROM ${LISTA} JOIN asignaturas s ON s.nombre = x.asignatura
+       JOIN asignaciones a ON a.curso_id = x.curso_id AND a.asignatura_id = s.id`, [json]);
+    await exigirSinCruces(c);
+  });
+}
+
 async function quitar(id) {
   await db.query('DELETE FROM horarios WHERE id = $1', [id]);
 }
@@ -102,4 +141,4 @@ function guardarHoras(nivel, lista) {
   });
 }
 
-module.exports = { horas, listar, asignar, quitar, guardarHoras };
+module.exports = { horas, listar, asignar, importar, quitar, guardarHoras };

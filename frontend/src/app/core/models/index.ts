@@ -210,6 +210,8 @@ export interface Clase {
   asignatura: string;
   docente_id: number;
   docente: string;
+  docente_nombres: string;
+  docente_apellidos: string;
 }
 
 export interface Conteos {

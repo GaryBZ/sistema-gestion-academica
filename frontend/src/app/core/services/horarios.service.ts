@@ -20,6 +20,10 @@ export class HorariosService {
   asignar(datos: { curso_id: number; dia_semana: number; horas: number[]; asignatura_id: number; docente_id: number }) {
     return this.http.post<void>(this.url, datos);
   }
+  /** Reemplaza las horas de la lista; crea las materias que falten. */
+  importar(clases: { curso_id: number; dia_semana: number; hora: number; asignatura: string; docente_id: number }[]) {
+    return this.http.post<void>(`${this.url}/importar`, { clases });
+  }
   quitar(id: number) {
     return this.http.delete<void>(`${this.url}/${id}`);
   }

@@ -11,16 +11,19 @@ import { horasDeDocente } from '../../../shared/utils/horario.util';
 import { mensajeError } from '../../../shared/utils/mensaje-error.util';
 import { Casilla, Semana } from '../../horario/semana';
 import { ClaseModal } from './clase-modal';
+import { ControlModal } from './control-modal';
+import { SubirHorarioModal } from './subir-horario-modal';
 import { HorasModal } from './horas-modal';
 
 /** Horario semanal de cada curso; vale para todo el año lectivo. */
 @Component({
   selector: 'app-horarios',
-  imports: [Icono, Semana, ClaseModal, HorasModal],
+  imports: [Icono, Semana, ClaseModal, HorasModal, ControlModal, SubirHorarioModal],
   templateUrl: './horarios.html',
 })
 export class Horarios {
   private readonly api = inject(HorariosService);
+  private readonly asignacionesApi = inject(AsignacionesService);
   private readonly toast = inject(ToastService);
 
   protected readonly cursos = signal<Curso[] | null>(null);
@@ -35,6 +38,8 @@ export class Horarios {
   protected readonly docenteId = signal(0);
   protected readonly casilla = signal<Casilla | null>(null);
   protected readonly editandoHoras = signal(false);
+  protected readonly imprimiendo = signal(false);
+  protected readonly subiendo = signal(false);
 
   protected readonly curso = computed(() => this.cursos()?.find((c) => c.id === this.cursoId()));
   protected readonly horasCurso = computed(() => this.horas().filter((h) => h.nivel === this.curso()?.nivel));
@@ -46,7 +51,7 @@ export class Horarios {
     forkJoin([
       inject(AsistenciaService).cursos(),
       inject(UsuariosService).listar('DOCENTE'),
-      inject(AsignacionesService).asignaturas(),
+      this.asignacionesApi.asignaturas(),
       this.api.horas(),
       this.api.listar(),
     ]).subscribe({
@@ -71,9 +76,11 @@ export class Horarios {
   protected recargar(mensaje: string) {
     this.casilla.set(null);
     this.editandoHoras.set(false);
+    this.subiendo.set(false);
     this.toast.mostrar(mensaje);
-    forkJoin([this.api.horas(), this.api.listar()]).subscribe({
-      next: ([horas, clases]) => {
+    forkJoin([this.api.horas(), this.api.listar(), this.asignacionesApi.asignaturas()]).subscribe({
+      next: ([horas, clases, asignaturas]) => {
+        this.asignaturas.set(asignaturas);
         this.horas.set(horas);
         this.clases.set(clases);
       },
