@@ -1,0 +1,20 @@
+# Publicación en Render: un solo servicio entrega la API y la app.
+# La base de datos va aparte (Neon): pegar su conexión en DATABASE_URL al crear el servicio.
+services:
+  - type: web
+    name: sga-6-de-agosto
+    runtime: node
+    plan: free
+    region: virginia
+    buildCommand: npm ci --prefix backend && cd frontend && npm ci --include=dev && npx ng build
+    startCommand: node backend/server.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: DATABASE_URL
+        sync: false
+      - key: DB_SSL
+        value: verify
+      - key: JWT_SECRET
+        generateValue: true
