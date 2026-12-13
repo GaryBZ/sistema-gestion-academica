@@ -22,6 +22,7 @@ async function verifyToken(req, res, next) {
     throw new HttpError(401, 'Tu sesión ya no es válida, vuelve a ingresar');
   }
   req.usuario = usuario;
+  req.recordar = datos.r === 1;
   next();
 }
 

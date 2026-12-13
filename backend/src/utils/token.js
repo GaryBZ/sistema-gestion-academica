@@ -7,10 +7,13 @@ const { JWT_SECRET, JWT_EXPIRES } = require('../config/env');
 const huella = (passwordHash) =>
   crypto.createHash('sha256').update(passwordHash).digest('hex').slice(0, 16);
 
-const firmar = (usuario) =>
-  jwt.sign({ h: huella(usuario.password_hash) }, JWT_SECRET, {
+/** Con "Recordarme" la sesión dura 30 días; si no, lo que diga JWT_EXPIRES. */
+const RECORDADA = '30d';
+
+const firmar = (usuario, recordar = false) =>
+  jwt.sign({ h: huella(usuario.password_hash), ...(recordar && { r: 1 }) }, JWT_SECRET, {
     subject: String(usuario.id),
-    expiresIn: JWT_EXPIRES,
+    expiresIn: recordar ? RECORDADA : JWT_EXPIRES,
   });
 
 const verificar = (token) => jwt.verify(token, JWT_SECRET, { algorithms: ['HS256'] });

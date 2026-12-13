@@ -12,6 +12,7 @@ const HASH_FALSO = bcrypt.hashSync('usuario-inexistente', RONDAS);
 const loginSchema = z.object({
   cedula,
   clave: z.string({ error: 'La contraseña es obligatoria' }).min(1, 'La contraseña es obligatoria').max(200),
+  recordar: z.boolean().optional().default(false),
 });
 
 const claveSchema = z.object({
@@ -25,7 +26,7 @@ const claveSchema = z.object({
 const perfilSchema = z.object({ correo, telefono: opcional('Teléfono', 20), titulos });
 
 const publico = ({ password_hash, ...usuario }) => usuario;
-const sesion = (usuario) => ({ token: firmar(usuario), usuario: publico(usuario) });
+const sesion = (usuario, recordar) => ({ token: firmar(usuario, recordar), usuario: publico(usuario) });
 
 async function login(req, res) {
   const datos = loginSchema.parse(req.body ?? {});
@@ -33,7 +34,7 @@ async function login(req, res) {
   const claveOk = await bcrypt.compare(datos.clave, usuario?.password_hash ?? HASH_FALSO);
   if (!usuario || !claveOk) throw new HttpError(401, 'Cédula o contraseña incorrecta');
   if (!usuario.activo) throw new HttpError(403, 'Tu cuenta está desactivada. Comunícate con Secretaría');
-  res.json(sesion(usuario));
+  res.json(sesion(usuario, datos.recordar));
 }
 
 async function cambiarClave(req, res) {
@@ -47,7 +48,7 @@ async function cambiarClave(req, res) {
   if (clave_nueva === clave_actual) throw new HttpError(400, 'La nueva contraseña debe ser distinta a la actual');
 
   const hash = await bcrypt.hash(clave_nueva, RONDAS);
-  res.json(sesion(await usuarioModel.cambiarClave(usuario.id, hash, false)));
+  res.json(sesion(await usuarioModel.cambiarClave(usuario.id, hash, false), req.recordar));
 }
 
 function yo(req, res) {

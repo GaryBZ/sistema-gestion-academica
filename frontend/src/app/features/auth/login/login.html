@@ -20,6 +20,10 @@
         <input class="input" formControlName="cedula" autocomplete="username" inputmode="numeric" />
       </label>
       <app-campo-clave [control]="form.controls.clave" />
+      <label class="-mt-2 flex w-fit cursor-pointer items-center gap-2 text-sm text-ink-700">
+        <input type="checkbox" class="size-4 accent-primary-600" formControlName="recordar" />
+        Recordarme en este equipo
+      </label>
 
       @if (error()) {
         <p class="aviso-error" role="alert">{{ error() }}</p>

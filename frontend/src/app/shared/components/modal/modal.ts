@@ -10,7 +10,8 @@ import { Icono } from '../icono/icono';
   imports: [Icono],
   template: `
     <dialog #dialogo (close)="cerrar.emit()" [attr.aria-label]="titulo()"
-      class="m-auto w-[calc(100%-2rem)] max-w-xl max-h-[calc(100dvh-2rem)] overflow-auto rounded-lg bg-surface p-0 text-ink-900 shadow-lg backdrop:bg-primary-950/50">
+      [class]="ancho() === 'amplio' ? 'max-w-5xl' : 'max-w-xl'"
+      class="m-auto w-[calc(100%-2rem)] max-h-[calc(100dvh-2rem)] overflow-auto rounded-lg bg-surface p-0 text-ink-900 shadow-lg backdrop:bg-primary-950/50">
       <header class="sticky top-0 z-10 flex items-center justify-between gap-4 border-b border-line bg-surface px-5 py-4">
         <div>
           @if (subtitulo()) { <p class="eyebrow">{{ subtitulo() }}</p> }
@@ -27,6 +28,7 @@ import { Icono } from '../icono/icono';
 export class Modal {
   readonly titulo = input.required<string>();
   readonly subtitulo = input('');
+  readonly ancho = input<'normal' | 'amplio'>('normal');
   readonly cerrar = output<void>();
   private readonly dialogo = viewChild.required<ElementRef<HTMLDialogElement>>('dialogo');
 

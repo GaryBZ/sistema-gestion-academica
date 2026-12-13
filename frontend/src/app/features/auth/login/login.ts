@@ -19,6 +19,7 @@ export class Login {
   protected readonly form = inject(NonNullableFormBuilder).group({
     cedula: ['', Validators.required],
     clave: ['', Validators.required],
+    recordar: [true],
   });
 
   constructor() {
@@ -30,10 +31,10 @@ export class Login {
       this.error.set('Ingresa tu cédula y contraseña');
       return;
     }
-    const { cedula, clave } = this.form.getRawValue();
+    const { cedula, clave, recordar } = this.form.getRawValue();
     this.error.set('');
     this.enviando.set(true);
-    this.auth.login(cedula.trim(), clave).subscribe({
+    this.auth.login(cedula.trim(), clave, recordar).subscribe({
       next: () => this.router.navigateByUrl(this.auth.rutaInicio()),
       error: (e) => {
         this.error.set(mensajeError(e));

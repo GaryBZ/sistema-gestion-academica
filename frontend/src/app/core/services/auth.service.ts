@@ -19,8 +19,14 @@ export class AuthService {
   readonly usuario = computed(() => this.sesion()?.usuario ?? null);
   readonly token = computed(() => this.sesion()?.token ?? null);
 
-  login(cedula: string, clave: string) {
-    return this.http.post<Sesion>(`${this.url}/login`, { cedula, clave }).pipe(tap((s) => this.guardar(s)));
+  /**
+   * Con "Recordarme" la sesión queda guardada en el equipo; sin marcarlo se
+   * borra al cerrar el navegador.
+   */
+  login(cedula: string, clave: string, recordar: boolean) {
+    return this.http
+      .post<Sesion>(`${this.url}/login`, { cedula, clave, recordar })
+      .pipe(tap((s) => this.guardar(s, recordar ? localStorage : sessionStorage)));
   }
 
   cambiarClave(clave_actual: string, clave_nueva: string) {
@@ -40,6 +46,7 @@ export class AuthService {
   salir() {
     this.sesion.set(null);
     localStorage.removeItem(CLAVE);
+    sessionStorage.removeItem(CLAVE);
     this.router.navigateByUrl('/login');
   }
 
@@ -55,15 +62,17 @@ export class AuthService {
     if (token) this.guardar({ token, usuario });
   }
 
-  private guardar(sesion: Sesion) {
+  /** Por defecto se guarda donde ya estaba la sesión. */
+  private guardar(sesion: Sesion, lugar = sessionStorage.getItem(CLAVE) ? sessionStorage : localStorage) {
     this.sesion.set(sesion);
-    localStorage.setItem(CLAVE, JSON.stringify(sesion));
+    (lugar === localStorage ? sessionStorage : localStorage).removeItem(CLAVE);
+    lugar.setItem(CLAVE, JSON.stringify(sesion));
   }
 }
 
 function leerSesion(): Sesion | null {
   try {
-    return JSON.parse(localStorage.getItem(CLAVE) ?? 'null');
+    return JSON.parse(sessionStorage.getItem(CLAVE) ?? localStorage.getItem(CLAVE) ?? 'null');
   } catch {
     return null;
   }

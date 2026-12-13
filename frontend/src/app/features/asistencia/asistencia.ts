@@ -10,6 +10,7 @@ import { HorariosService } from '../../core/services/horarios.service';
 import { PeriodosService } from '../../core/services/periodos.service';
 import { ToastService } from '../../core/services/toast.service';
 import { ControlListas } from './control';
+import { LeerFichaModal } from './leer-ficha-modal';
 import { Icono } from '../../shared/components/icono/icono';
 import { NOMBRE_ESTADO, VistaCalendario } from '../../shared/utils/calendario.util';
 import { hoy, nombreTrimestre, rango } from '../../shared/utils/fecha.util';
@@ -30,7 +31,7 @@ const clave = (matricula: number, fecha: string) => `${matricula}|${fecha}`;
 
 @Component({
   selector: 'app-asistencia',
-  imports: [DatePipe, RouterLink, Icono, ControlListas],
+  imports: [DatePipe, RouterLink, Icono, ControlListas, LeerFichaModal],
   templateUrl: './asistencia.html',
   styleUrl: './asistencia.css',
 })
@@ -51,6 +52,7 @@ export class Asistencia {
   /** Marcas por estudiante y día. */
   private readonly marcas = signal<ReadonlyMap<string, Marca[]>>(new Map());
   protected readonly error = signal('');
+  protected readonly subiendoFoto = signal(false);
 
   protected readonly modo = signal<'dia' | 'cuadro' | 'control'>(
     this.esAdmin && this.parametros.get('ver') === 'control' ? 'control' : 'dia',
@@ -244,6 +246,16 @@ export class Asistencia {
       },
       error: (e) => this.toast.mostrar(mensajeError(e)),
     });
+  }
+
+  /** Tras guardar una ficha, muestra el curso y el día que se registraron. */
+  protected fichaGuardada({ curso_id, fecha }: { curso_id: number; fecha: string }) {
+    this.subiendoFoto.set(false);
+    this.toast.mostrar('Ficha registrada');
+    this.modo.set('dia');
+    this.fecha.set(fecha);
+    this.elegirCurso(curso_id);
+    this.cargarListas();
   }
 
   protected ver(modo: 'dia' | 'cuadro' | 'control') {

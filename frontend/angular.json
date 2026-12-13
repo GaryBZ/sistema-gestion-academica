@@ -17,7 +17,7 @@
           "builder": "@angular/build:application",
           "options": {
             "browser": "src/main.ts",
-            "allowedCommonJsDependencies": ["exceljs", "qrcode", "dijkstrajs"],
+            "allowedCommonJsDependencies": ["exceljs", "qrcode", "dijkstrajs", "jsqr"],
             "externalDependencies": ["canvg", "dompurify", "html2canvas"],
             "tsConfig": "tsconfig.app.json",
             "assets": [
