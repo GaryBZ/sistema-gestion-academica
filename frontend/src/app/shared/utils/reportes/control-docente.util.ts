@@ -78,3 +78,18 @@ export function armarHojas(cursos: Curso[], fechas: string[], horas: HoraClase[]
     }),
   })));
 }
+
+const MESES_TEXTO = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+
+/** "14 de diciembre de 2026", "14 al 16 de diciembre de 2026" o "14, 16 y 18 de diciembre de 2026". */
+export function rotuloFechas(fechas: string[]): string {
+  const orden = [...fechas].sort();
+  const dia = (f: string) => String(Number(f.slice(8)));
+  const mes = (f: string) => `${MESES_TEXTO[Number(f.slice(5, 7)) - 1]} de ${f.slice(0, 4)}`;
+  const seguidos = orden.every((f, i) => !i || sumarDias(orden[i - 1], 1) === f || (aFecha(f).getDay() === 1 && sumarDias(orden[i - 1], 3) === f));
+  const ultimo = orden.at(-1)!;
+  if (orden.length === 1) return `${dia(ultimo)} de ${mes(ultimo)}`;
+  const inicio = mes(orden[0]) === mes(ultimo) ? dia(orden[0]) : `${dia(orden[0])} de ${mes(orden[0])}`;
+  if (seguidos) return `${inicio} al ${dia(ultimo)} de ${mes(ultimo)}`;
+  return orden.slice(0, -1).map(dia).join(', ') + ` y ${dia(ultimo)} de ${mes(ultimo)}`;
+}

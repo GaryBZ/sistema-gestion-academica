@@ -1,6 +1,8 @@
 import { formatDate } from '@angular/common';
 import { Component, OnInit, computed, inject, input, linkedSignal, output, signal } from '@angular/core';
 import { Clase, Curso, HoraClase } from '../../../core/models';
+import { firstValueFrom } from 'rxjs';
+import { AsistenciaService } from '../../../core/services/asistencia.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { VistaPeriodoService } from '../../../core/services/vista-periodo.service';
 import { Icono } from '../../../shared/components/icono/icono';
@@ -8,7 +10,7 @@ import { Modal } from '../../../shared/components/modal/modal';
 import { VistaCalendario } from '../../../shared/utils/calendario.util';
 import { DIAS } from '../../../shared/utils/horario.util';
 import { mensajeError } from '../../../shared/utils/mensaje-error.util';
-import { armarHojas, diasDeSemana, semanaPorPreparar, sumarDias } from '../../../shared/utils/reportes/control-docente.util';
+import { armarHojas, diasDeSemana, rotuloFechas, semanaPorPreparar, sumarDias } from '../../../shared/utils/reportes/control-docente.util';
 
 /** Genera las hojas de control docente de una semana, según el horario y el calendario. */
 @Component({
@@ -53,15 +55,33 @@ import { armarHojas, diasDeSemana, semanaPorPreparar, sumarDias } from '../../..
             </select>
           </label>
 
+          <fieldset class="grid gap-2">
+            <legend class="mb-1 text-sm font-semibold text-ink-700">Qué descargar</legend>
+            <label class="flex items-start gap-2 text-sm">
+              <input type="checkbox" class="mt-0.5" [checked]="conControl()" (change)="conControl.set(!conControl())" />
+              <span><b>Control docente</b> <span class="muted">· materias y firmas de cada hora</span></span>
+            </label>
+            <label class="flex items-start gap-2 text-sm">
+              <input type="checkbox" class="mt-0.5" [checked]="conFicha()" (change)="conFicha.set(!conFicha())" />
+              <span><b>Ficha de asistencia</b> <span class="muted">· lista de estudiantes con cuadros para marcar, solo PDF</span></span>
+            </label>
+            @if (conFicha()) {
+              <label class="ml-6 flex items-start gap-2 text-sm">
+                <input type="checkbox" class="mt-0.5" [checked]="inverso()" (change)="inverso.set(!inverso())" />
+                <span>En orden inverso, para imprimirla al reverso del control</span>
+              </label>
+            }
+          </fieldset>
+
           @if (aviso(); as a) { <p class="text-sm text-st-atraso" role="status">{{ a }}</p> }
 
           <div class="flex flex-wrap items-center justify-between gap-3">
-            <p class="muted text-sm">{{ total() === 1 ? '1 hoja' : total() + ' hojas' }}, una por curso y día</p>
+            <p class="muted text-sm">{{ total() === 1 ? '1 hoja' : total() + ' hojas' }}, una por curso y día{{ conControl() && conFicha() ? ', de cada documento' : '' }}</p>
             <div class="flex gap-2 max-sm:w-full">
-              <button class="btn btn-secondary max-sm:flex-1" type="button" [disabled]="!total() || !!generando()" (click)="generar('Excel')">
+              <button class="btn btn-secondary max-sm:flex-1" type="button" [disabled]="!total() || !!generando() || !conControl()" (click)="generar('Excel')">
                 <app-icono nombre="bajar" /> {{ generando() === 'Excel' ? 'Generando…' : 'Excel' }}
               </button>
-              <button class="btn btn-primary max-sm:flex-1" type="button" [disabled]="!total() || !!generando()" (click)="generar('PDF')">
+              <button class="btn btn-primary max-sm:flex-1" type="button" [disabled]="!total() || !!generando() || (!conControl() && !conFicha())" (click)="generar('PDF')">
                 <app-icono nombre="bajar" /> {{ generando() === 'PDF' ? 'Generando…' : 'PDF para imprimir' }}
               </button>
             </div>
@@ -82,12 +102,16 @@ export class ControlModal implements OnInit {
   readonly cerrar = output<void>();
 
   private readonly periodo = inject(VistaPeriodoService);
+  private readonly asistencia = inject(AsistenciaService);
   private readonly toast = inject(ToastService);
 
   protected readonly vista = signal<VistaCalendario | null>(null);
   protected readonly error = signal('');
   protected readonly generando = signal('');
   protected readonly cursoId = signal(0);
+  protected readonly conControl = signal(true);
+  protected readonly conFicha = signal(true);
+  protected readonly inverso = signal(true);
   private readonly lunes = signal('');
 
   protected readonly dias = computed(() => diasDeSemana(this.lunes(), this.vista()!));
@@ -160,10 +184,19 @@ export class ControlModal implements OnInit {
       const cursos = this.conHorario();
       const hojas = armarHojas(cursos, this.fechas(), this.horas(), this.clases());
       const de = cursos.length === 1 && this.cursoId() ? ` ${this.nombre(cursos[0])}` : '';
-      const archivo = `Control docente${de} - ${this.rotulo()}`;
-      if (formato === 'PDF') await (await import('../../../shared/utils/reportes/control-docente-pdf.util')).controlAPdf(hojas, archivo);
-      else await (await import('../../../shared/utils/reportes/control-docente-excel.util')).controlAExcel(hojas, archivo);
-      this.toast.mostrar('Control docente descargado');
+      const cuando = `${de} - ${rotuloFechas(this.fechas())}`;
+      if (formato === 'Excel') {
+        await (await import('../../../shared/utils/reportes/control-docente-excel.util')).controlAExcel(hojas, `Control docente${cuando}`);
+      } else if (this.conControl()) {
+        await (await import('../../../shared/utils/reportes/control-docente-pdf.util')).controlAPdf(hojas, `Control docente${cuando}`);
+      }
+      if (formato === 'PDF' && this.conFicha()) {
+        const listas = await Promise.all(cursos.map((c) => firstValueFrom(this.asistencia.obtener(c.id))));
+        const estudiantes = new Map(cursos.map((c, i) => [c.id, listas[i].estudiantes]));
+        const orden = this.inverso() ? [...hojas].reverse() : hojas;
+        await (await import('../../../shared/utils/reportes/ficha-asistencia.util')).fichasAPdf(orden, estudiantes, `Fichas de asistencia${cuando}`);
+      }
+      this.toast.mostrar('Descargado');
     } catch (e) {
       this.toast.mostrar(mensajeError(e));
     } finally {
