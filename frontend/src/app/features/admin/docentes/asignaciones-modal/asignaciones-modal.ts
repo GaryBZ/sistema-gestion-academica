@@ -3,6 +3,7 @@ import { forkJoin } from 'rxjs';
 import { Asignacion, Asignatura, Curso, Usuario } from '../../../../core/models';
 import { AsignacionesService } from '../../../../core/services/asignaciones.service';
 import { AsistenciaService } from '../../../../core/services/asistencia.service';
+import { Buscador } from '../../../../shared/components/buscador/buscador';
 import { Icono } from '../../../../shared/components/icono/icono';
 import { Modal } from '../../../../shared/components/modal/modal';
 import { mensajeError } from '../../../../shared/utils/mensaje-error.util';
@@ -10,7 +11,7 @@ import { mensajeError } from '../../../../shared/utils/mensaje-error.util';
 /** Qué materias dicta un docente y en qué cursos. */
 @Component({
   selector: 'app-asignaciones-modal',
-  imports: [Modal, Icono],
+  imports: [Modal, Icono, Buscador],
   template: `
     <app-modal titulo="Cursos y materias" [subtitulo]="docente().apellidos + ' ' + docente().nombres" (cerrar)="cerrar.emit()">
       @if (cursos(); as lista) {
@@ -35,15 +36,10 @@ import { mensajeError } from '../../../../shared/utils/mensaje-error.util';
           }
 
           <div class="grid gap-3 border-t border-line pt-4">
-            <label class="field">
-              <span>Materia</span>
-              <select #m class="input" (change)="materia.set(+m.value)">
-                <option value="0">Elige una materia</option>
-                @for (a of asignaturas(); track a.id) {
-                  <option [value]="a.id" [selected]="a.id === materia()">{{ a.nombre }}</option>
-                }
-              </select>
-            </label>
+            <div class="field">
+              <label for="asignacion-materia">Materia</label>
+              <app-buscador inputId="asignacion-materia" placeholder="Elige una materia" [opciones]="opcionesMateria()" [(valor)]="materia" />
+            </div>
             <fieldset>
               <legend class="mb-2 text-sm font-semibold text-ink-700">Cursos</legend>
               <div class="grid grid-cols-3 gap-2 sm:grid-cols-4">
@@ -78,6 +74,7 @@ export class AsignacionesModal implements OnInit {
 
   protected readonly cursos = signal<Curso[] | null>(null);
   protected readonly asignaturas = signal<Asignatura[]>([]);
+  protected readonly opcionesMateria = computed(() => this.asignaturas().map((a) => ({ id: a.id, texto: a.nombre })));
   private readonly asignaciones = signal<Asignacion[]>([]);
   protected readonly materia = signal(0);
   protected readonly elegidos = signal<ReadonlySet<number>>(new Set());

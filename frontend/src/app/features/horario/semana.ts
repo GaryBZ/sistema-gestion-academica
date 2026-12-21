@@ -1,5 +1,6 @@
 import { Component, computed, input, output, signal } from '@angular/core';
 import { Clase, HoraClase } from '../../core/models';
+import { coloresMaterias } from '../../shared/utils/color-materia.util';
 import { DIAS, diaDeHoy, seCruzan } from '../../shared/utils/horario.util';
 
 /** Casilla elegida del horario. */
@@ -21,7 +22,7 @@ export interface Casilla {
     </div>
 
     <div class="card overflow-x-auto">
-      <table class="w-full table-fixed border-collapse text-sm">
+      <table class="w-full table-fixed border-collapse text-sm wrap-break-word">
         <thead>
           <tr class="border-b border-line bg-surface-2 text-left">
             <th class="w-20 p-3 text-xs font-semibold text-ink-500" scope="col">Hora</th>
@@ -51,15 +52,16 @@ export interface Casilla {
                     <button type="button" (click)="elegir.emit({ dia: c.dia, hora: f.hora, clase: c.clase })"
                       [attr.aria-label]="dias[c.dia - 1] + ', ' + f.hora.numero + '.ª hora: ' + (c.clase?.asignatura ?? 'sin clase')"
                       class="block min-h-18 w-full cursor-pointer rounded-md p-2 text-left"
-                      [class]="c.clase ? 'bg-primary-50 hover:bg-primary-100' : 'border border-dashed border-line text-center! text-ink-400 hover:border-primary-400 hover:text-primary-600'">
+                      [class]="c.clase ? 'materia' : 'border border-dashed border-line text-center! text-ink-400 hover:border-primary-400 hover:text-primary-600'"
+                      [style.--fondo]="c.color?.[0]" [style.--borde]="c.color?.[1]">
                       @if (c.clase; as x) {
-                        <span class="block font-semibold text-primary-900">{{ x.asignatura }}</span>
+                        <span class="block font-semibold text-ink-900">{{ x.asignatura }}</span>
                         <span class="block text-xs text-ink-700">{{ x.docente }}</span>
                       } @else { + }
                     </button>
                   } @else if (c.clase) {
-                    <div class="min-h-18 rounded-md bg-primary-50 p-2">
-                      <span class="block font-semibold text-primary-900">{{ c.clase.curso }}</span>
+                    <div class="materia min-h-18 rounded-md p-2" [style.--fondo]="c.color?.[0]" [style.--borde]="c.color?.[1]">
+                      <span class="block font-semibold text-ink-900">{{ c.clase.curso }}</span>
                       <span class="block text-xs text-ink-700">{{ c.clase.asignatura }}</span>
                     </div>
                   } @else {
@@ -85,21 +87,25 @@ export class Semana {
   protected readonly hoy = diaDeHoy();
   protected readonly dia = signal(this.hoy >= 1 && this.hoy <= 5 ? this.hoy : 1);
 
-  protected readonly filas = computed(() =>
-    this.horas().map((hora, i, todas) => {
+  protected readonly filas = computed(() => {
+    const colores = coloresMaterias(this.clases().map((c) => ({ id: c.asignatura_id, nombre: c.asignatura })));
+    return this.horas().map((hora, i, todas) => {
       const previa = todas[i - 1];
       return {
         hora,
         receso: previa && previa.hora_fin < hora.hora_inicio ? { desde: previa.hora_fin, hasta: hora.hora_inicio } : null,
         celdas: DIAS.map((_, d) => {
           const delDia = this.clases().filter((c) => c.dia_semana === d + 1);
+          const clase = delDia.find((c) => c.hora_inicio === hora.hora_inicio && c.hora_fin === hora.hora_fin) ?? null;
           return {
             dia: d + 1,
-            clase: delDia.find((c) => c.hora_inicio === hora.hora_inicio && c.hora_fin === hora.hora_fin) ?? null,
+            clase,
+            color: clase ? colores.get(clase.asignatura_id) : null,
             // Está en clase del otro nivel, que tiene otras horas
             ocupada: delDia.some((c) => seCruzan(c, hora)),
           };
         }),
       };
-    }));
+    });
+  });
 }

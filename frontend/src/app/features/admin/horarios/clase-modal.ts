@@ -2,6 +2,7 @@ import { Component, OnInit, computed, inject, input, output, signal } from '@ang
 import { Asignatura, Clase, Curso, HoraClase, Usuario } from '../../../core/models';
 import { AsignacionesService } from '../../../core/services/asignaciones.service';
 import { HorariosService } from '../../../core/services/horarios.service';
+import { Buscador } from '../../../shared/components/buscador/buscador';
 import { Modal } from '../../../shared/components/modal/modal';
 import { DIAS, seCruzan } from '../../../shared/utils/horario.util';
 import { mensajeError } from '../../../shared/utils/mensaje-error.util';
@@ -10,7 +11,7 @@ import { Casilla } from '../../horario/semana';
 /** Pone, cambia o quita la materia de una hora del curso. */
 @Component({
   selector: 'app-clase-modal',
-  imports: [Modal],
+  imports: [Modal, Buscador],
   template: `
     <app-modal [titulo]="dia()" [subtitulo]="curso().grado + ' ' + curso().paralelo" (cerrar)="cerrar.emit()">
       <div class="grid gap-4">
@@ -38,30 +39,19 @@ import { Casilla } from '../../horario/semana';
           </div>
         } @else {
           <div>
-            <label class="field">
-              <span>Materia</span>
-              <select #m class="input" (change)="elegirMateria(+m.value)">
-                <option value="0" [selected]="!materia()">Elige una materia</option>
-                @for (a of asignaturas(); track a.id) {
-                  <option [value]="a.id" [selected]="a.id === materia()">{{ a.nombre }}</option>
-                }
-              </select>
-            </label>
+            <div class="field">
+              <label for="clase-materia">Materia</label>
+              <app-buscador inputId="clase-materia" placeholder="Elige una materia" [opciones]="opcionesMateria()"
+                [valor]="materia()" (valorChange)="elegirMateria($event)" />
+            </div>
             <button class="btn btn-ghost btn-sm mt-1" type="button" (click)="creando.set(true)">+ Nueva materia</button>
           </div>
         }
 
-        <label class="field">
-          <span>Docente</span>
-          <select #d class="input" (change)="docente.set(+d.value)">
-            <option value="0" [selected]="!docente()">Elige un docente</option>
-            @for (x of opciones(); track x.id) {
-              <option [value]="x.id" [selected]="x.id === docente()" [disabled]="!!x.ocupado">
-                {{ x.nombre }}{{ x.ocupado ? ' (ocupado en ' + x.ocupado + ')' : '' }}
-              </option>
-            }
-          </select>
-        </label>
+        <div class="field">
+          <label for="clase-docente">Docente</label>
+          <app-buscador inputId="clase-docente" placeholder="Elige un docente" [opciones]="opcionesDocente()" [(valor)]="docente" />
+        </div>
         @if (cambiaDocente()) {
           <p class="text-xs text-st-atraso">Todas las horas de esta materia en el curso pasarán al nuevo docente.</p>
         }
@@ -126,6 +116,11 @@ export class ClaseModal implements OnInit {
         c.docente_id === d.id && c.curso_id !== this.curso().id && tramos.some((t) => seCruzan(t, c)))?.curso,
     }));
   });
+
+  protected readonly opcionesMateria = computed(() => this.asignaturas().map((a) => ({ id: a.id, texto: a.nombre })));
+  protected readonly opcionesDocente = computed(() => this.opciones().map((o) => ({
+    id: o.id, texto: o.nombre, detalle: o.ocupado ? `ocupado en ${o.ocupado}` : undefined, deshabilitada: !!o.ocupado,
+  })));
 
   protected readonly ocupadoEn = computed(() => this.opciones().find((o) => o.id === this.docente())?.ocupado);
 
