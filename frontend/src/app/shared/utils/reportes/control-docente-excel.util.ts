@@ -1,5 +1,6 @@
 import type { Anchor, Borders, Worksheet } from 'exceljs';
 import { ANCHOS_CONTROL, COLUMNAS_CONTROL, HojaControl, INSTITUCION, TITULO_CONTROL, datosDeHoja } from './control-docente.util';
+import { descargarExcel } from './descargar.util';
 import { marcaDeAgua } from './imagen.util';
 
 const LINEA = { style: 'thin', color: { argb: 'FF505050' } } as const;
@@ -32,13 +33,7 @@ export async function controlAExcel(hojas: HojaControl[], archivo: string) {
     hoja.pageSetup.printArea = `A1:G${fila - 1}`;
   }
 
-  const datos = await libro.xlsx.writeBuffer();
-  const url = URL.createObjectURL(new Blob([datos], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
-  const enlace = document.createElement('a');
-  enlace.href = url;
-  enlace.download = `${archivo}.xlsx`;
-  enlace.click();
-  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  descargarExcel(await libro.xlsx.writeBuffer(), archivo);
 }
 
 /** Devuelve la fila donde empieza la página siguiente. */

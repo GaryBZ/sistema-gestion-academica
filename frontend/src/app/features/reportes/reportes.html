@@ -2,14 +2,27 @@
   <div>
     <p class="eyebrow">{{ esAdmin ? 'Control diario' : 'Docente' }}</p>
     <h1 class="mt-1 text-2xl">Reportes</h1>
-    <p class="muted text-sm">Descárgalos en PDF para imprimir o en Excel para editar.</p>
+    <p class="muted text-sm">Elige los cursos y el trimestre: valen para todos los reportes. Descárgalos en PDF para imprimir o en Excel para editar.</p>
   </div>
-  @if (trimestres().length) {
-    <select #t class="input w-auto!" aria-label="Trimestre" (change)="trimestre.set(+t.value)">
-      @for (x of trimestres(); track x.numero) {
-        <option [value]="x.numero" [selected]="x.numero === trimestre()">{{ nombreTrimestre(x.numero) }}</option>
-      }
-    </select>
+  @if (trimestres().length && cursos()?.length) {
+    <div class="flex w-full flex-wrap gap-2 sm:w-auto">
+      <select #c class="input flex-1 sm:w-auto!" aria-label="Cursos" (change)="alcance.set(c.value)">
+        <option value="" [selected]="!alcance()">{{ esAdmin ? 'Todos los cursos' : 'Todos mis cursos' }}</option>
+        @if (grados().length) {
+          <optgroup label="Todos los paralelos">
+            @for (g of grados(); track g) { <option [value]="g" [selected]="g === alcance()">Todos los {{ g }}</option> }
+          </optgroup>
+        }
+        <optgroup label="Un solo curso">
+          @for (x of cursos(); track x.id) { <option [value]="x.id" [selected]="alcance() === '' + x.id">{{ nombre(x) }}</option> }
+        </optgroup>
+      </select>
+      <select #t class="input flex-1 sm:w-auto!" aria-label="Trimestre" (change)="trimestre.set(+t.value)">
+        @for (x of trimestres(); track x.numero) {
+          <option [value]="x.numero" [selected]="x.numero === trimestre()">{{ nombreTrimestre(x.numero) }}</option>
+        }
+      </select>
+    </div>
   }
 </div>
 
@@ -30,22 +43,22 @@
   @if (!lista.length || !trimestres().length) {
     <p class="card mt-5 p-6 text-center">{{ lista.length ? 'El periodo lectivo aún no empieza.' : 'Aún no hay cursos.' }}</p>
   } @else {
-    <div class="mt-5 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+    <p class="mt-5 text-sm">Se generan con: <strong>{{ nombreAlcance() }}</strong>@if (elegidos().length > 1) {<span class="muted"> ({{ elegidos().length }} cursos)</span>} · {{ nombreTrimestre(trimestre()) }}</p>
+    <div class="mt-3 grid gap-4 md:grid-cols-2">
+      <section class="card flex flex-col p-5">
+        <h2 class="text-base">Faltas y fechas por estudiante</h2>
+        <p class="muted mt-1 text-sm">Cada estudiante con su cantidad de faltas, justificadas, fugas y conducta, y al lado las fechas de cada una. Un curso por página.</p>
+        <ng-container [ngTemplateOutlet]="botones" [ngTemplateOutletContext]="{ $implicit: 'detalle' }" />
+      </section>
       <section class="card flex flex-col p-5">
         <h2 class="text-base">Cuadro de asistencia</h2>
-        <p class="muted mt-1 mb-3 text-sm">La lista con la leyenda f, J, F-h y C-h. El PDF sale por mes y con espacio para firmas.</p>
-        <select #c class="input" aria-label="Curso" (change)="cursoId.set(+c.value)">
-          @if (esAdmin) { <option value="0" [selected]="!cursoId()">Todos los cursos</option> }
-          @for (x of lista; track x.id) {
-            <option [value]="x.id" [selected]="x.id === cursoId()">{{ x.grado }} {{ x.paralelo }} {{ x.figura_profesional }}</option>
-          }
-        </select>
+        <p class="muted mt-1 text-sm">La lista con la leyenda f, J, F-h y C-h. El PDF sale por mes y con espacio para firmas.</p>
         <ng-container [ngTemplateOutlet]="botones" [ngTemplateOutletContext]="{ $implicit: 'cuadro' }" />
       </section>
       @if (esAdmin) {
         <section class="card flex flex-col p-5">
           <h2 class="text-base">Resumen por curso</h2>
-          <p class="muted mt-1 text-sm">Faltas, fugas, conducta, porcentaje de inasistencia y estudiantes en riesgo de todo el colegio.</p>
+          <p class="muted mt-1 text-sm">Faltas, fugas, conducta, porcentaje de inasistencia y estudiantes en riesgo de cada curso.</p>
           <ng-container [ngTemplateOutlet]="botones" [ngTemplateOutletContext]="{ $implicit: 'cursos' }" />
         </section>
         <section class="card flex flex-col p-5">

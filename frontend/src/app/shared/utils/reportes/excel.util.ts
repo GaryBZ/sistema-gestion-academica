@@ -1,7 +1,11 @@
 import { aFecha } from '../fecha.util';
 import { Cuadro, mesDe, nombreCurso } from './cuadro.util';
+import { descargarExcel as descargar } from './descargar.util';
 import type { TablaReporte } from './pdf.util';
 
+const AZUL = { argb: 'FF141C45' };
+const LINEA = { style: 'thin', color: { argb: 'FFCDD5DF' } } as const;
+const BORDE = { top: LINEA, bottom: LINEA, left: LINEA, right: LINEA };
 const ORDINAL = ['PRIMER', 'SEGUNDO', 'TERCER'];
 const INICIAL_DIA = ['D', 'L', 'M', 'M', 'J', 'V', 'S'];
 
@@ -35,14 +39,41 @@ export function filasDeCuadro(c: Cuadro): (string | number | null)[][] {
   ];
 }
 
-export async function tablaAExcel(t: TablaReporte, archivo: string) {
-  const { utils, writeFile } = await import('xlsx');
-  const hoja = utils.aoa_to_sheet([
-    ['COLEGIO DE BACHILLERATO 6 DE AGOSTO'], [t.titulo], ...t.lineas.map((l) => [l]), [],
-    t.columnas.map((c) => c.titulo), ...t.filas, ...(t.total ? [t.total] : []),
-  ]);
-  hoja['!cols'] = t.columnas.map((c) => ({ wch: c.ancho ?? 14 }));
-  const libro = utils.book_new();
-  utils.book_append_sheet(libro, hoja, 'Reporte');
-  writeFile(libro, `${archivo}.xlsx`);
+/** Una pestaña por tabla, con el texto ajustado a la celda. */
+export async function tablasAExcel(tablas: TablaReporte[], archivo: string) {
+  const excel = await import('exceljs');
+  const libro = new (excel.default ?? excel).Workbook();
+  for (const t of tablas) {
+    const ancho = (i: number) => t.columnas[i].ancho ?? 14;
+    const encabezado = 4 + t.lineas.length;
+    const hoja = libro.addWorksheet((t.pestana ?? 'Reporte').replace(/[[\]:*?/\\]/g, '').slice(0, 31), {
+      views: [{ state: 'frozen', ySplit: encabezado }],
+      pageSetup: { paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 },
+    });
+    hoja.columns = t.columnas.map((_, i) => ({ width: ancho(i) }));
+    hoja.addRow(['COLEGIO DE BACHILLERATO 6 DE AGOSTO']).font = { bold: true, size: 13, color: AZUL };
+    hoja.addRow([t.titulo]).font = { bold: true };
+    t.lineas.forEach((l) => hoja.addRow([l]));
+    hoja.addRow([]);
+
+    const cuerpo = [t.columnas.map((c) => c.titulo), ...t.filas, ...(t.total ? [t.total] : [])];
+    cuerpo.forEach((valores, n) => {
+      const fila = hoja.addRow(valores);
+      const titulo = n === 0;
+      const negrita = titulo || (!!t.total && n === cuerpo.length - 1);
+      valores.forEach((_, i) => {
+        Object.assign(fila.getCell(i + 1), {
+          border: BORDE,
+          alignment: { horizontal: t.columnas[i].numero ? 'center' : 'left', vertical: 'middle', wrapText: true },
+          font: { bold: negrita, ...(titulo && { color: { argb: 'FFFFFFFF' } }) },
+          ...(titulo && { fill: { type: 'pattern', pattern: 'solid', fgColor: AZUL } }),
+        });
+      });
+      // El alto se calcula aquí porque no todos los programas lo ajustan solos
+      const renglones = valores.map((v, i) =>
+        String(v).split('\n').reduce((suma, r) => suma + Math.max(1, Math.ceil(r.length / (ancho(i) - 1))), 0));
+      fila.height = Math.max(...renglones) * 15 + 3;
+    });
+  }
+  descargar(await libro.xlsx.writeBuffer(), archivo);
 }

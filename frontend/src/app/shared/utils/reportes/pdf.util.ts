@@ -13,6 +13,10 @@ export interface TablaReporte {
   columnas: { titulo: string; numero?: boolean; ancho?: number }[];
   filas: (string | number)[][];
   total?: (string | number)[];
+  /** Cargo y nombre de quienes firman. Por defecto, Inspección y Rectorado. */
+  firmas?: [string, string][];
+  /** Nombre de la pestaña en Excel cuando el libro trae varias tablas. */
+  pestana?: string;
 }
 
 type Color = [number, number, number];
@@ -156,16 +160,20 @@ export async function cuadrosAPdf(cuadros: Cuadro[], archivo: string) {
   d.guardar(archivo);
 }
 
-export async function tablaAPdf(t: TablaReporte, archivo: string) {
-  const d = await Documento.crear(t.columnas.length > 7);
-  const fin = d.tabla({
-    startY: d.encabezado(t.titulo, t.lineas),
-    head: [t.columnas.map((c) => ({ content: c.titulo, styles: { halign: c.numero ? 'right' : 'left' } }))],
-    body: t.filas,
-    foot: t.total ? [t.total.map((x, i) => ({ content: x, styles: { halign: t.columnas[i].numero ? 'right' : 'left' } }))] : undefined,
-    columnStyles: Object.fromEntries(t.columnas.map((c, i) => [i, { halign: c.numero ? 'right' : 'left' }])),
+/** Cada tabla empieza en una página nueva. */
+export async function tablasAPdf(tablas: TablaReporte[], archivo: string) {
+  const d = await Documento.crear(tablas[0].columnas.length > 7);
+  tablas.forEach((t, n) => {
+    if (n) d.pdf.addPage();
+    const fin = d.tabla({
+      startY: d.encabezado(t.titulo, t.lineas),
+      head: [t.columnas.map((c) => ({ content: c.titulo, styles: { halign: c.numero ? 'right' : 'left' } }))],
+      body: t.filas,
+      foot: t.total ? [t.total.map((x, i) => ({ content: x, styles: { halign: t.columnas[i].numero ? 'right' : 'left' } }))] : undefined,
+      columnStyles: Object.fromEntries(t.columnas.map((c, i) => [i, { halign: c.numero ? 'right' : 'left' }])),
+    });
+    d.firmas(t.firmas ?? [['Inspección', ''], ['Rectorado', '']], fin);
   });
-  d.firmas([['Inspección', ''], ['Rectorado', '']], fin);
   d.guardar(archivo);
 }
 

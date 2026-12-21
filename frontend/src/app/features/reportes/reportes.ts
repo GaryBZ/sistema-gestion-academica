@@ -1,7 +1,7 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { firstValueFrom, forkJoin, map } from 'rxjs';
-import { Conteos, Curso } from '../../core/models';
+import { AsistenciaCurso, Conteos, Curso } from '../../core/models';
 import { AsistenciaService } from '../../core/services/asistencia.service';
 import { AuthService } from '../../core/services/auth.service';
 import { EstadisticasService } from '../../core/services/estadisticas.service';
@@ -13,11 +13,12 @@ import { hoy, nombreTrimestre } from '../../shared/utils/fecha.util';
 import { mensajeError } from '../../shared/utils/mensaje-error.util';
 import { riesgo } from '../../shared/utils/novedad.util';
 import { armarCuadro } from '../../shared/utils/reportes/cuadro.util';
-import { cuadrosAExcel, tablaAExcel } from '../../shared/utils/reportes/excel.util';
-import { TablaReporte, cuadrosAPdf, tablaAPdf } from '../../shared/utils/reportes/pdf.util';
+import { tablaDetalle } from '../../shared/utils/reportes/detalle.util';
+import { cuadrosAExcel, tablasAExcel } from '../../shared/utils/reportes/excel.util';
+import { TablaReporte, cuadrosAPdf, tablasAPdf } from '../../shared/utils/reportes/pdf.util';
 
 type Formato = 'PDF' | 'Excel';
-type Reporte = 'cuadro' | 'cursos' | 'riesgo';
+type Reporte = 'detalle' | 'cuadro' | 'cursos' | 'riesgo';
 
 @Component({
   selector: 'app-reportes',
@@ -36,8 +37,8 @@ export class Reportes {
   protected readonly cursos = signal<Curso[] | null>(null);
   protected readonly vista = signal<VistaCalendario | null>(null);
   protected readonly trimestre = signal(1);
-  /** 0 = todos los cursos (solo el administrador). */
-  protected readonly cursoId = signal(0);
+  /** '' = todos, un grado ('8vo' = todos sus paralelos) o el id de un curso. */
+  protected readonly alcance = signal('');
   protected readonly error = signal('');
   /** Reporte que se está generando. */
   protected readonly generando = signal('');
@@ -47,13 +48,29 @@ export class Reportes {
   protected readonly trimestres = computed(() => this.vista()?.periodo.trimestres.filter((t) => t.fecha_inicio <= hoy()) ?? []);
   private readonly elegido = computed(() => this.trimestres().find((t) => t.numero === this.trimestre())!);
 
+  /** Grados con más de un paralelo. */
+  protected readonly grados = computed(() => {
+    const grados = (this.cursos() ?? []).map((c) => c.grado);
+    return [...new Set(grados)].filter((g) => grados.filter((x) => x === g).length > 1);
+  });
+  protected readonly elegidos = computed(() => {
+    const a = this.alcance();
+    return (this.cursos() ?? []).filter((c) => !a || c.grado === a || String(c.id) === a);
+  });
+  protected readonly nombreAlcance = computed(() => {
+    const a = this.alcance();
+    if (!a) return this.esAdmin ? 'Todos los cursos' : 'Todos mis cursos';
+    return this.grados().includes(a) ? `Todos los ${a}` : this.nombre(this.elegidos()[0]);
+  });
+
   constructor() {
     forkJoin([inject(VistaPeriodoService).cargar(), this.asistenciaApi.cursos()]).subscribe({
       next: ([{ vista, trimestre }, cursos]) => {
         this.vista.set(vista);
         this.trimestre.set(trimestre);
         const pedido = cursos.find((c) => c.id === Number(this.curso()));
-        this.cursoId.set(pedido?.id ?? cursos[0]?.id ?? 0);
+        const inicial = pedido ?? (this.esAdmin ? undefined : cursos[0]);
+        this.alcance.set(inicial ? String(inicial.id) : '');
         this.cursos.set(cursos);
       },
       error: (e) => this.error.set(mensajeError(e)),
@@ -65,9 +82,9 @@ export class Reportes {
     try {
       if (reporte === 'cuadro') await this.cuadro(formato);
       else {
-        const tabla = await (reporte === 'cursos' ? this.porCurso() : this.enRiesgo());
-        const archivo = `${tabla.titulo} - ${nombreTrimestre(this.trimestre())}`;
-        await (formato === 'PDF' ? tablaAPdf(tabla, archivo) : tablaAExcel(tabla, archivo));
+        const tablas = reporte === 'detalle' ? await this.detalle() : [await (reporte === 'cursos' ? this.porCurso() : this.enRiesgo())];
+        const archivo = this.archivo(reporte === 'detalle' ? 'Faltas y fechas' : tablas[0].titulo);
+        await (formato === 'PDF' ? tablasAPdf(tablas, archivo) : tablasAExcel(tablas, archivo));
       }
       this.toast.mostrar('Reporte descargado');
     } catch (e) {
@@ -77,17 +94,31 @@ export class Reportes {
     }
   }
 
+  protected nombre(c: Curso) {
+    return [c.grado, c.paralelo, c.figura_profesional].filter(Boolean).join(' ');
+  }
+
+  private archivo(titulo: string) {
+    return `${titulo} - ${this.nombreAlcance()} - ${nombreTrimestre(this.trimestre())}`;
+  }
+
+  /** Arma algo con la asistencia de cada curso elegido. */
+  private porCadaCurso<T>(armar: (c: Curso, a: AsistenciaCurso) => T): Promise<T[]> {
+    return Promise.all(this.elegidos().map((c) => firstValueFrom(this.asistenciaApi.obtener(c.id).pipe(map((a) => armar(c, a))))));
+  }
+
+  private detalle() {
+    return this.porCadaCurso((c, a) => tablaDetalle(this.nombre(c), c.tutor, this.vista()!, this.elegido(), a));
+  }
+
   private async cuadro(formato: Formato) {
-    const cursos = this.cursos()!.filter((c) => !this.cursoId() || c.id === this.cursoId());
-    const cuadros = await Promise.all(cursos.map((c) => firstValueFrom(
-      this.asistenciaApi.obtener(c.id).pipe(map((a) => armarCuadro(c, this.vista()!, this.elegido(), a))))));
-    const uno = cursos.length === 1 ? `${cursos[0].grado} ${cursos[0].paralelo}` : 'todos los cursos';
-    const archivo = `Asistencia ${uno} - ${nombreTrimestre(this.trimestre())}`;
+    const cuadros = await this.porCadaCurso((c, a) => armarCuadro(c, this.vista()!, this.elegido(), a));
+    const archivo = this.archivo('Asistencia');
     await (formato === 'PDF' ? cuadrosAPdf(cuadros, archivo) : cuadrosAExcel(cuadros, archivo));
   }
 
   private lineas() {
-    return [`Periodo ${this.vista()!.periodo.nombre} · ${nombreTrimestre(this.trimestre())}`];
+    return [`Periodo ${this.vista()!.periodo.nombre} · ${nombreTrimestre(this.trimestre())} · ${this.nombreAlcance()}`];
   }
 
   private async estudiantes() {
@@ -95,15 +126,18 @@ export class Reportes {
     const v = this.vista()!;
     const lista = await firstValueFrom(this.api.estudiantes(v.periodo.id, t.fecha_inicio, t.fecha_fin));
     const dias = v.diasLectivos(t.fecha_inicio, t.fecha_fin);
-    return lista.map((e) => ({ ...e, ...riesgo(e.faltas, e.fugas, dias) }));
+    const ids = new Set(this.elegidos().map((c) => c.id));
+    return lista.filter((e) => ids.has(e.curso_id)).map((e) => ({ ...e, ...riesgo(e.faltas, e.fugas, dias) }));
   }
 
   private async porCurso(): Promise<TablaReporte> {
     const t = this.elegido();
-    const [{ cursos }, estudiantes] = await Promise.all([
+    const [resumen, estudiantes] = await Promise.all([
       firstValueFrom(this.api.resumen(this.vista()!.periodo.id, t.fecha_inicio, t.fecha_fin)),
       this.estudiantes(),
     ]);
+    const ids = new Set(this.elegidos().map((c) => c.id));
+    const cursos = resumen.cursos.filter((c) => ids.has(c.curso_id));
     const enRiesgo = estudiantes.filter((e) => e.alerta === 'RIESGO');
     const total = (k: keyof Conteos | 'estudiantes') => cursos.reduce((n, c) => n + c[k], 0);
     const inasistencia = (faltas: number, posibles: number) => (posibles ? `${((faltas / posibles) * 100).toFixed(1)} %` : '—');
